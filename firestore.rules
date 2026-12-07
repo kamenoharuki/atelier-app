@@ -9,7 +9,7 @@ rules_version = '2';
 //     posts/{postId}                    ホームのタイムライン（アーティストのひとこと・ファンの投稿。メンバー全員が閲覧可）
 //                                       画像・解読モード（decode.goal）はアーティストのみ。expiresAt（7日後）を過ぎるとタイムラインに出ない
 //                                       音楽URL（music。Spotify / Apple Music）は全員が付けられる
-//                                       commentsOpen: false の投稿にはコメントできない（アーティストが投稿時に選ぶ）
+//                                       commentsOpen: false の投稿にはコメントできない（アーティストが投稿時に選び、あとから切り替えられる）
 //     comments/{uid_日付_回数}          アーティストの投稿へのコメント（アーティストへの手紙。アーティストと書いた本人だけが閲覧可）
 //     commentQuota/{fanUid}             ファンがその日に送ったコメントの回数（上限はアーティストが決める commentLimit）と、最後に送った時刻
 //     mutes/{fanUid}                    アーティストがミュートしたファン（アーティストにしか見えない）
@@ -300,6 +300,11 @@ service cloud.firestore {
           && request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
           && (!(request.auth.uid in request.resource.data.reactions)
             || validReactions(request.resource.data.reactions[request.auth.uid]));
+        // コメントの受付の切り替え：アーティストが、自分の投稿だけ（投稿したあとでも変えられる）
+        allow update: if isArtistOf(atelierId)
+          && resource.data.uid == request.auth.uid
+          && onlyChanges(['commentsOpen'])
+          && request.resource.data.commentsOpen is bool;
         // 削除：投稿した本人と、アトリエのアーティスト（ファンの投稿も消せる）
         allow delete: if isArtistOf(atelierId)
           || (signedIn() && resource.data.uid == request.auth.uid);

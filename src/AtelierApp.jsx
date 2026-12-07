@@ -263,6 +263,11 @@ export default function AtelierApp({ authUser, user }) {
           }
           return ok;
         }}
+        onToggleComments={async (postId, open) => {
+          if (await tryRun(api.setPostCommentsOpen(atelierId, postId, open))) {
+            push(open ? 'この投稿のコメントの受付を再開しました' : 'この投稿のコメントの受付を止めました');
+          }
+        }}
         onMuteComment={async (comment) => {
           if (await tryRun(api.muteFan(atelierId, comment.uid, comment.name))) {
             push(`${comment.name}さんのコメントを非表示にしました`);

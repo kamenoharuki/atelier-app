@@ -29,6 +29,7 @@ export default function HomeScreen({
   onMuteComment,
   onReportComment,
   onDeletePost,
+  onToggleComments,
   onToggleDone,
   onSendGift,
 }) {
@@ -55,6 +56,7 @@ export default function HomeScreen({
         onMuteComment={onMuteComment}
         onReportComment={onReportComment}
         onDelete={() => onDeletePost(openPost.id)}
+        onToggleComments={(open) => onToggleComments(openPost.id, open)}
       />
     );
   }

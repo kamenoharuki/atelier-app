@@ -330,6 +330,11 @@ export async function reportComment(atelierId, reporterUid, commentId) {
   });
 }
 
+// アーティストが、自分の投稿のコメントの受付を切り替える（投稿したあとでも変えられる）
+export function setPostCommentsOpen(atelierId, postId, commentsOpen) {
+  return updateDoc(doc(db, 'ateliers', atelierId, 'posts', postId), { commentsOpen });
+}
+
 // 投稿を削除する（投稿した本人と、アトリエのアーティストができる）
 //   その投稿に届いたコメントは消さずに残す（アーティストへの手紙なので、お知らせには残る）
 export function deletePost(atelierId, postId) {

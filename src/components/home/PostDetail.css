@@ -35,6 +35,12 @@
   overflow-y: auto;
 }
 
+/* アーティストが自分の投稿で切り替える「コメントを受け付ける」 */
+.post-detail__comments-toggle {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
 .post-detail__note {
   padding: 16px 20px;
   font-size: 13px;

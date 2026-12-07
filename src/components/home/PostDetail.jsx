@@ -1,6 +1,7 @@
 // 投稿の詳細画面（X の投稿詳細のように、上に投稿・その下にコメント・画面の下にコメント入力欄）
 //   コメントを送れるのは、アーティストの投稿に対するファンだけ（アーティストへの手紙）
 //   右上のゴミ箱ボタンで投稿を削除できる（投稿した本人と、アーティスト）
+//   アーティストは自分の投稿で、コメントの受付をチェックマークで切り替えられる
 import { useState } from 'react';
 import { ArrowLeftIcon, TrashIcon } from '../common/icons';
 import { CommentBox, CommentList } from './Comments';
@@ -22,10 +23,20 @@ export default function PostDetail({
   onMuteComment,
   onReportComment,
   onDelete,
+  onToggleComments,
 }) {
   const acceptsComments = post.role === 'artist';
   // アーティストが「コメントを受け付けない」で投稿したもの
   const commentsClosed = acceptsComments && !post.commentsOpen;
+  // 受付を切り替えられるのは、アーティストが自分の投稿を見ているとき
+  const canToggleComments = isArtist && acceptsComments && post.uid === myUid;
+  const [toggling, setToggling] = useState(false);
+
+  const toggleComments = async (open) => {
+    setToggling(true);
+    await onToggleComments(open);
+    setToggling(false);
+  };
   const canDelete = isArtist || post.uid === myUid;
   const [deleting, setDeleting] = useState(false);
 
@@ -67,8 +78,29 @@ export default function PostDetail({
           detail
           onReact={onReact}
         />
-        {commentsClosed && <p className="post-detail__note">この投稿はコメントを受け付けていません</p>}
-        {acceptsComments && !commentsClosed && (
+        {canToggleComments && (
+          <label className="check-option post-detail__comments-toggle">
+            <input
+              type="checkbox"
+              checked={post.commentsOpen}
+              disabled={toggling}
+              onChange={(e) => toggleComments(e.target.checked)}
+            />
+            <span>
+              コメントを受け付ける
+              <small>
+                {post.commentsOpen
+                  ? 'ファンがこの投稿にコメントを送れます'
+                  : 'この投稿にはコメントできません（届いたコメントは残ります）'}
+              </small>
+            </span>
+          </label>
+        )}
+        {commentsClosed && !canToggleComments && (
+          <p className="post-detail__note">この投稿はコメントを受け付けていません</p>
+        )}
+        {/* 受付を止めた投稿でも、届いた（送った）コメントは見られる */}
+        {acceptsComments && (!commentsClosed || isArtist || comments.length > 0) && (
           <CommentList
             comments={comments}
             avatars={avatars}
