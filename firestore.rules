@@ -10,10 +10,12 @@ rules_version = '2';
 //                                       画像・解読モード（decode.goal）はアーティストのみ。expiresAt（7日後）を過ぎるとタイムラインに出ない
 //                                       音楽URL（music。Spotify / Apple Music）は全員が付けられる
 //     comments/{uid_日付_回数}          アーティストの投稿へのコメント（アーティストへの手紙。アーティストと書いた本人だけが閲覧可）
-//     commentQuota/{fanUid}             ファンがその日に送ったコメントの回数（上限はアーティストが決める commentLimit）
+//     commentQuota/{fanUid}             ファンがその日に送ったコメントの回数（上限はアーティストが決める commentLimit）と、最後に送った時刻
+//     mutes/{fanUid}                    アーティストがミュートしたファン（アーティストにしか見えない）
 //     members/{fanUid}                  参加中のファン（応援回数つき）
 //     notices/{id}                      ファン → アーティストへの通知（ギフト・応援・参加）
 //     updates/{id}                      アーティスト → ファンへの通知（ステータス・ひとこと・タスク）
+//   reports/{atelierId_commentId}       アーティストから運営への、コメントの通報（運営は Firebase コンソールで見る）
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -105,6 +107,10 @@ service cloud.firestore {
       return atelierOf(atelierId).get('commentLimit', 3);
     }
 
+    function commentOf(atelierId, commentId) {
+      return get(/databases/$(database)/documents/ateliers/$(atelierId)/comments/$(commentId)).data;
+    }
+
     function handlePath(handle) {
       return /databases/$(database)/documents/handles/$(handle);
     }
@@ -145,6 +151,25 @@ service cloud.firestore {
       allow delete: if signedIn()
         && resource.data.uid == request.auth.uid
         && getAfter(userPath(request.auth.uid)).data.get('handle', null) != handle;
+    }
+
+    // 運営への通報：アーティストが、自分のルームに届いたコメントを通報できる（1つのコメントにつき1回。取り消し・書き換えは不可）
+    //   内容・送信日時・送信者は、届いたコメントと一致していなければならない。読めるのは通報した本人だけ（運営はコンソールで見る）
+    match /reports/{reportId} {
+      allow read: if signedIn() && resource.data.reporterUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['atelierId', 'reporterUid', 'commentId', 'postId', 'commentText', 'commentCreatedAt', 'authorUid', 'authorName', 'reportedAt'])
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.atelierId is string
+        && request.resource.data.commentId is string
+        && isArtistOf(request.resource.data.atelierId)
+        && reportId == request.resource.data.atelierId + '_' + request.resource.data.commentId
+        && commentOf(request.resource.data.atelierId, request.resource.data.commentId).text == request.resource.data.commentText
+        && commentOf(request.resource.data.atelierId, request.resource.data.commentId).createdAt == request.resource.data.commentCreatedAt
+        && commentOf(request.resource.data.atelierId, request.resource.data.commentId).uid == request.resource.data.authorUid
+        && commentOf(request.resource.data.atelierId, request.resource.data.commentId).name == request.resource.data.authorName
+        && commentOf(request.resource.data.atelierId, request.resource.data.commentId).postId == request.resource.data.postId
+        && isNow(request.resource.data.reportedAt);
     }
 
     match /atelierKeys/{key} {
@@ -282,6 +307,7 @@ service cloud.firestore {
           && request.resource.data.postId is string
           && get(/databases/$(database)/documents/ateliers/$(atelierId)/posts/$(request.resource.data.postId)).data.role == 'artist'
           && shortText(request.resource.data.text, 140)
+          && !request.resource.data.text.lower().matches('.*(https?://|www[.]).*')
           && isNow(request.resource.data.createdAt)
           && atelierOf(atelierId).get('commentsOpen', true) == true
           && getAfter(/databases/$(database)/documents/ateliers/$(atelierId)/commentQuota/$(request.auth.uid)).data.day == todayJst()
@@ -290,19 +316,33 @@ service cloud.firestore {
       }
 
       // その日のコメント回数：本人だけが、1ずつ増やせる（日付が変わったら 1 から数え直す）。最大はアーティストが決めた回数
+      //   lastAt（最後に送った時刻）から30秒たたないと、次を送れない（連投対策。src/constants.js の COMMENT_INTERVAL_SECONDS と合わせる）
       match /commentQuota/{fanUid} {
         allow read: if isSelf(fanUid);
         allow create: if isSelf(fanUid) && isMemberOf(atelierId)
-          && request.resource.data.keys().hasOnly(['day', 'count'])
+          && request.resource.data.keys().hasOnly(['day', 'count', 'lastAt'])
+          && isNow(request.resource.data.lastAt)
           && request.resource.data.day == todayJst()
           && request.resource.data.count == 1
           && request.resource.data.count <= commentLimitOf(atelierId);
         allow update: if isSelf(fanUid) && isMemberOf(atelierId)
-          && request.resource.data.keys().hasOnly(['day', 'count'])
+          && request.resource.data.keys().hasOnly(['day', 'count', 'lastAt'])
+          && isNow(request.resource.data.lastAt)
+          && (!('lastAt' in resource.data) || request.time > resource.data.lastAt + duration.value(30, 's'))
           && request.resource.data.day == todayJst()
           && request.resource.data.count <= commentLimitOf(atelierId)
           && ((resource.data.day == todayJst() && request.resource.data.count == resource.data.count + 1)
             || (resource.data.day != todayJst() && request.resource.data.count == 1));
+      }
+
+      // ミュート：アーティストだけが付け外し・閲覧できる（ファンには、ミュートされているか分からない）
+      match /mutes/{fanUid} {
+        allow read, delete: if isArtistOf(atelierId);
+        allow create: if isArtistOf(atelierId)
+          && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 20
+          && isNow(request.resource.data.createdAt);
       }
 
       match /notices/{noticeId} {

@@ -68,6 +68,79 @@
   overflow-wrap: anywhere;
 }
 
+/* アーティストだけに出る「…」ボタン（非表示・運営への報告のメニューを開く） */
+.comment__more {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin: -6px -8px 0 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.comment__more:hover,
+.comment__more[aria-expanded='true'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.comment__more:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.comment__menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.comment__menu-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.comment__menu-item:hover {
+  border-color: var(--color-border-strong);
+}
+
+.comment__menu-item.is-danger {
+  color: var(--color-danger);
+}
+
+.comment__menu-item.is-danger:hover {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+/* 報告済み（もう一度は報告できない） */
+.comment__menu-item.is-done {
+  cursor: default;
+  color: var(--color-text-muted);
+}
+
+.comment__menu-item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 /* ===== 画面の下のコメント入力欄 ===== */
 .comment-box {
   display: flex;

@@ -11,6 +11,7 @@ import {
   query,
   runTransaction,
   serverTimestamp,
+  setDoc,
   Timestamp,
   updateDoc,
   where,
@@ -18,6 +19,7 @@ import {
 } from 'firebase/firestore';
 import { KEY_LENGTH, POST_LIFETIME_DAYS, REACTIONS } from '../constants';
 import { UserFacingError } from '../utils/errors';
+import { checkComment } from '../utils/moderation';
 import { todayJst } from '../utils/time';
 import { db } from './config';
 
@@ -256,7 +258,9 @@ export async function createPost(atelierId, uid, user, text, options = {}) {
 //   settings: アーティストの設定 { commentsOpen, commentLimit }（受付休止中・0回なら送れない）
 //   その日の回数（commentQuota）を1増やすのと同時に書き込む。コメントのIDは「uid_日付_何回目」で、
 //   ルールがこのIDと回数を照らし合わせるので、上限を超えて送ることはできない
-export async function addComment(atelierId, postId, uid, user, text, settings) {
+//   送る前に NGワード・URL・連投を自動でチェックし、引っかかったら送らない（utils/moderation.js）
+//   previousTexts: 自分が今までに送ったコメントの本文（同じ内容の連投を止める）
+export async function addComment(atelierId, postId, uid, user, text, settings, previousTexts = []) {
   const { commentsOpen, commentLimit } = settings;
   if (!commentsOpen || commentLimit === 0) {
     throw new UserFacingError('現在アーティストはコメント受付を休止中です');
@@ -269,7 +273,9 @@ export async function addComment(atelierId, postId, uid, user, text, settings) {
     if (count > commentLimit) {
       throw new UserFacingError(`本日のコメント上限（${commentLimit}回）に達しました`);
     }
-    tx.set(quotaRef, { day, count });
+    const problem = checkComment(text, { previousTexts, lastSentAt: quota?.lastAt?.toDate() ?? null });
+    if (problem) throw new UserFacingError(problem);
+    tx.set(quotaRef, { day, count, lastAt: serverTimestamp() });
     tx.set(doc(db, 'ateliers', atelierId, 'comments', `${uid}_${day}_${count}`), {
       uid,
       name: user.name,
@@ -277,6 +283,38 @@ export async function addComment(atelierId, postId, uid, user, text, settings) {
       postId,
       text,
       createdAt: serverTimestamp(),
+    });
+  });
+}
+
+/* ===== 悪質なコメントへの対応（アーティストのみ） ===== */
+
+// ファンをミュートする：そのファンのコメントがアーティストの画面に出なくなる（ファンには知らされない）
+export function muteFan(atelierId, fanUid, fanName) {
+  return setDoc(doc(db, 'ateliers', atelierId, 'mutes', fanUid), { name: fanName, createdAt: serverTimestamp() });
+}
+
+export function unmuteFan(atelierId, fanUid) {
+  return deleteDoc(doc(db, 'ateliers', atelierId, 'mutes', fanUid));
+}
+
+// コメントを運営に通報する。コメントの内容・送信日時・送信者は、届いたコメントそのものから写す
+//   （ルールでもコメントと一致するか確かめるので、内容を書き換えた通報はできない）。1つのコメントにつき1回まで
+export async function reportComment(atelierId, reporterUid, commentId) {
+  const commentRef = doc(db, 'ateliers', atelierId, 'comments', commentId);
+  await runTransaction(db, async (tx) => {
+    const comment = (await tx.get(commentRef)).data();
+    if (!comment) throw new UserFacingError('このコメントは見つかりませんでした');
+    tx.set(doc(db, 'reports', `${atelierId}_${commentId}`), {
+      atelierId,
+      reporterUid,
+      commentId,
+      postId: comment.postId,
+      commentText: comment.text,
+      commentCreatedAt: comment.createdAt,
+      authorUid: comment.uid,
+      authorName: comment.name,
+      reportedAt: serverTimestamp(),
     });
   });
 }

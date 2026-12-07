@@ -2,14 +2,35 @@
 //   CommentList: コメントの一覧。ファンには自分が送った分だけ、アーティストには全員分が届く（ファン同士では見えない）
 //   CommentBox : 画面の下のコメント入力欄（ファンのみ・1日の回数はアーティストが決める。今日あと何回送れるかも表示）
 //                アーティストが受付を休止中（または 0回）なら、入力欄の代わりに案内を出す
+//                送る前に NGワード・URL・連投のチェックがある（引っかかるとエラーが出て、書いた文は残る）
 import { useState } from 'react';
 import { COMMENT_MAX, DEFAULT_AVATAR } from '../../constants';
 import { formatRelative } from '../../utils/time';
 import Avatar from '../common/Avatar';
-import { SendIcon } from '../common/icons';
+import { EyeOffIcon, FlagIcon, MoreIcon, SendIcon } from '../common/icons';
 import './Comments.css';
 
-export function CommentList({ comments, avatars, isArtist }) {
+// アーティストは、コメントの「…」から 非表示（ミュート） と 運営への報告 ができる
+export function CommentList({ comments, avatars, isArtist, reportedCommentIds = [], onMute, onReport }) {
+  // 操作メニューを開いているコメント
+  const [menuId, setMenuId] = useState(null);
+
+  const mute = (comment) => {
+    setMenuId(null);
+    const ok = window.confirm(
+      `${comment.name}さんのコメントを非表示にしますか？\n\nこれまでのコメントも、これから届くコメントも、あなたの画面とお知らせに出なくなります。相手には知らされません。\n（設定画面の「ミュート中のファン」から元に戻せます）`,
+    );
+    if (ok) onMute(comment);
+  };
+
+  const report = (comment) => {
+    setMenuId(null);
+    const ok = window.confirm(
+      'このコメントを運営に報告しますか？\n\nコメントの内容・送信日時・送信したファンの情報が運営に送られます。相手には知らされません。',
+    );
+    if (ok) onReport(comment);
+  };
+
   return (
     <section className="comments" aria-label="コメント">
       <p className="comments__note">
@@ -35,7 +56,37 @@ export function CommentList({ comments, avatars, isArtist }) {
                   </time>
                 </div>
                 <p className="comment__text">{comment.text}</p>
+                {isArtist && menuId === comment.id && (
+                  <div className="comment__menu">
+                    <button type="button" className="comment__menu-item" onClick={() => mute(comment)}>
+                      <EyeOffIcon size={16} />
+                      非表示（ミュート）
+                    </button>
+                    {reportedCommentIds.includes(comment.id) ? (
+                      <span className="comment__menu-item is-done">
+                        <FlagIcon size={16} />
+                        報告済み
+                      </span>
+                    ) : (
+                      <button type="button" className="comment__menu-item is-danger" onClick={() => report(comment)}>
+                        <FlagIcon size={16} />
+                        運営に報告
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
+              {isArtist && (
+                <button
+                  type="button"
+                  className="comment__more"
+                  onClick={() => setMenuId(menuId === comment.id ? null : comment.id)}
+                  aria-expanded={menuId === comment.id}
+                  aria-label={`${comment.name}さんのコメントの操作`}
+                >
+                  <MoreIcon size={18} />
+                </button>
+              )}
             </li>
           ))}
         </ul>

@@ -14,10 +14,13 @@ export default function PostDetail({
   myUid,
   isArtist,
   comments,
+  reportedCommentIds,
   commentStatus,
   onBack,
   onReact,
   onComment,
+  onMuteComment,
+  onReportComment,
   onDelete,
 }) {
   const acceptsComments = post.role === 'artist';
@@ -63,7 +66,14 @@ export default function PostDetail({
           onReact={onReact}
         />
         {acceptsComments ? (
-          <CommentList comments={comments} avatars={avatars} isArtist={isArtist} />
+          <CommentList
+            comments={comments}
+            avatars={avatars}
+            isArtist={isArtist}
+            reportedCommentIds={reportedCommentIds}
+            onMute={onMuteComment}
+            onReport={onReportComment}
+          />
         ) : (
           <p className="post-detail__note">コメントはアーティストの投稿にだけ送れます</p>
         )}

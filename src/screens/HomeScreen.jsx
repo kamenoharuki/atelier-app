@@ -16,6 +16,7 @@ export default function HomeScreen({
   handles,
   items,
   comments,
+  reportedCommentIds,
   commentStatus,
   openPost,
   hasMorePosts,
@@ -25,6 +26,8 @@ export default function HomeScreen({
   onClosePost,
   onReact,
   onComment,
+  onMuteComment,
+  onReportComment,
   onDeletePost,
   onToggleDone,
   onSendGift,
@@ -44,10 +47,13 @@ export default function HomeScreen({
         myUid={myUid}
         isArtist={isArtist}
         comments={commentsByPost[openPost.id] ?? []}
+        reportedCommentIds={reportedCommentIds}
         commentStatus={commentStatus}
         onBack={onClosePost}
         onReact={(emoji, mine) => onReact(openPost.id, emoji, mine)}
         onComment={(text) => onComment(openPost.id, text)}
+        onMuteComment={onMuteComment}
+        onReportComment={onReportComment}
         onDelete={() => onDeletePost(openPost.id)}
       />
     );

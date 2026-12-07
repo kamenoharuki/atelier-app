@@ -33,7 +33,15 @@
 //   { id, uid, name, role: 'fan', postId: どの投稿へのコメントか, text, createdAt }
 //
 // コメントの回数（ateliers/{id}/commentQuota/{ファンのuid}）
-//   { day: 日本時間の日付（20261026 のような数字）, count: その日に送った回数（最大はアーティストが決めた commentLimit） }
+//   { day: 日本時間の日付（20261026 のような数字）, count: その日に送った回数（最大はアーティストが決めた commentLimit）,
+//     lastAt: 最後に送った時刻（COMMENT_INTERVAL_SECONDS 秒以内の連続送信を止める） }
+//
+// ミュート（ateliers/{id}/mutes/{ファンのuid}）  アーティストにしか見えない
+//   { name: ミュートしたときのファンの名前, createdAt }
+//   このファンのコメントは、アーティストの画面（コメント一覧・お知らせ）に出なくなる。ファンには知らされない
+//
+// 運営への通報（reports/{アトリエid_コメントid}）  アーティストが作る。読めるのは通報した本人だけ（運営は Firebase コンソールで見る）
+//   { atelierId, reporterUid, commentId, postId, commentText, commentCreatedAt, authorUid, authorName, reportedAt }
 //
 // 通知
 //   アーティスト向け（notices）: { kind: 'gift' | 'post' | 'join' | 'cheer'（旧仕様）, fromName, itemText, message, createdAt }
@@ -99,6 +107,9 @@ export const COMMENT_MAX = 140;
 // ファン1人が1日（日本時間）に送れるコメントの回数。アーティストが設定画面で選ぶ（firestore.rules と合わせる）
 export const COMMENT_LIMIT_OPTIONS = [0, 1, 3, 5];
 export const COMMENT_LIMIT_DEFAULT = 3;
+
+// コメントを続けて送るときに空けなければならない秒数（連投対策。firestore.rules と合わせる）
+export const COMMENT_INTERVAL_SECONDS = 30;
 
 // 音楽URLの最大文字数（firestore.rules と合わせる）
 export const MUSIC_URL_MAX = 300;

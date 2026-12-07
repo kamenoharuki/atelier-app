@@ -145,6 +145,20 @@ export function useAtelier(atelierId, role, uid) {
     (data) => ({ day: data.day, count: data.count ?? 0 }),
   );
 
+  // ミュート中のファン（アーティストのみ。ファンには見えない）
+  const mutes = useQuerySnapshot(
+    atelierId && role === 'artist' ? `${atelierId}/mutes` : null,
+    () => query(collection(db, 'ateliers', atelierId, 'mutes'), orderBy('createdAt', 'desc')),
+    (id, data) => ({ id, name: data.name ?? '', createdAt: toDate(data.createdAt) ?? new Date() }),
+  );
+
+  // 運営に通報したコメント（アーティストのみ。自分が通報した分だけ読める）
+  const reports = useQuerySnapshot(
+    atelierId && uid && role === 'artist' ? `reports/${uid}` : null,
+    () => query(collection(db, 'reports'), where('reporterUid', '==', uid)),
+    (id, data) => ({ id, commentId: data.commentId }),
+  );
+
   return {
     atelier: atelier.data,
     artist: artist.data,
@@ -159,6 +173,8 @@ export function useAtelier(atelierId, role, uid) {
     updates: updates.data,
     comments: comments.data,
     commentQuota: commentQuota.data,
+    mutes: mutes.data,
+    reportedCommentIds: reports.data.map((r) => r.commentId),
     loading: atelier.loading || artist.loading || items.loading,
     // お知らせの読み込み中（アーティストのお知らせには届いたコメントも混ざる）
     feedLoading: role === 'artist' ? notices.loading || comments.loading : updates.loading,

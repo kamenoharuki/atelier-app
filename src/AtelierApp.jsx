@@ -61,6 +61,8 @@ export default function AtelierApp({ authUser, user }) {
     updates,
     comments,
     commentQuota,
+    mutes,
+    reportedCommentIds,
     loading,
     feedLoading,
     denied,
@@ -113,6 +115,12 @@ export default function AtelierApp({ authUser, user }) {
         }
       : null;
 
+  // ミュートしたファンのコメントは、アーティストの画面（コメント一覧・お知らせ）に出さない
+  const visibleComments = useMemo(() => {
+    const muted = new Set(mutes.map((m) => m.id));
+    return muted.size > 0 ? comments.filter((c) => !muted.has(c.uid)) : comments;
+  }, [comments, mutes]);
+
   const changeTab = (next) => {
     if (openPostId) closePost();
     setTab(next);
@@ -125,7 +133,7 @@ export default function AtelierApp({ authUser, user }) {
     }
     // コメント（アーティストへの手紙）は通知用のデータを別に作らず、届いたコメントをそのままお知らせに混ぜる
     const postTexts = Object.fromEntries(posts.map((p) => [p.id, p.text]));
-    const commentNotices = comments.map((c) => ({
+    const commentNotices = visibleComments.map((c) => ({
       id: `comment-${c.id}`,
       text: commentNoticeText(c, postTexts[c.postId]),
       createdAt: c.createdAt,
@@ -134,7 +142,7 @@ export default function AtelierApp({ authUser, user }) {
     return [...notices.map((n) => ({ id: n.id, text: artistNoticeText(n), createdAt: n.createdAt })), ...commentNotices]
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, FEED_LIMIT);
-  }, [role, notices, updates, comments, posts, artistName]);
+  }, [role, notices, updates, visibleComments, posts, artistName]);
 
   // 画面を開いた後に届いた通知をトーストで知らせる
   const knownIds = useRef(null);
@@ -227,7 +235,8 @@ export default function AtelierApp({ authUser, user }) {
         avatars={avatars}
         handles={handles}
         items={items}
-        comments={comments}
+        comments={visibleComments}
+        reportedCommentIds={reportedCommentIds}
         commentStatus={commentStatus}
         openPost={detailOpen ? openedPost : null}
         hasMorePosts={hasMorePosts}
@@ -236,7 +245,19 @@ export default function AtelierApp({ authUser, user }) {
         onOpenPost={openPost}
         onClosePost={closePost}
         onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
-        onComment={(postId, text) => tryRun(api.addComment(atelierId, postId, uid, user, text, commentSettings))}
+        onComment={(postId, text) =>
+          tryRun(
+            api.addComment(
+              atelierId,
+              postId,
+              uid,
+              user,
+              text,
+              commentSettings,
+              comments.map((c) => c.text),
+            ),
+          )
+        }
         onDeletePost={async (postId) => {
           const ok = await tryRun(api.deletePost(atelierId, postId));
           if (ok) {
@@ -244,6 +265,14 @@ export default function AtelierApp({ authUser, user }) {
             push('投稿を削除しました');
           }
           return ok;
+        }}
+        onMuteComment={async (comment) => {
+          if (await tryRun(api.muteFan(atelierId, comment.uid, comment.name))) {
+            push(`${comment.name}さんのコメントを非表示にしました`);
+          }
+        }}
+        onReportComment={async (comment) => {
+          if (await tryRun(api.reportComment(atelierId, uid, comment.id))) push('運営へ報告しました');
         }}
         onToggleDone={(id) => {
           const item = findItem(id);
@@ -296,6 +325,8 @@ export default function AtelierApp({ authUser, user }) {
               onChangeOpen={(next) => api.setAtelierOpen(uid, next)}
               commentSettings={commentSettings}
               onSaveCommentSettings={(next) => api.saveCommentSettings(uid, next)}
+              mutes={mutes}
+              onUnmute={(fanUid) => api.unmuteFan(uid, fanUid)}
               myUid={uid}
               onEditProfile={() => setProfileFocus('name')}
               onEditHandle={() => setProfileFocus('handle')}
