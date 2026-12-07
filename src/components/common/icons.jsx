@@ -234,3 +234,13 @@ export function FlagIcon(props) {
     </Svg>
   );
 }
+
+export function CapsuleIcon(props) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5 12h17" />
+      <circle cx="12" cy="12" r="2" />
+    </Svg>
+  );
+}

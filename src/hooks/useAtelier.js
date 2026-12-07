@@ -9,6 +9,7 @@ const NOTICE_LIMIT = 50;
 const POST_LIMIT = 100;
 const POST_PAGE = 50; // アーティストが「さらに読み込む」を押すたびに増やす件数
 const COMMENT_LIMIT = 300;
+const GACHA_POOL_LIMIT = 300; // ガチャに入る投稿として読み込む最大件数
 
 const mapUser = (data) => ({
   role: data.role,
@@ -21,6 +22,28 @@ const mapUser = (data) => ({
 
 export function useUserDoc(uid) {
   return useDocSnapshot(uid, () => doc(db, 'users', uid), mapUser);
+}
+
+// 投稿1件のデータを、画面で使う形にする（タイムラインとガチャで共通）
+function mapPost(id, data) {
+  const createdAt = toDate(data.createdAt) ?? new Date();
+  return {
+    id,
+    uid: data.uid,
+    name: data.name ?? '',
+    role: data.role,
+    text: data.text ?? '',
+    reactions: data.reactions ?? {},
+    image: data.image ?? null,
+    decodeGoal: data.decode?.goal ?? null,
+    music: data.music ?? null,
+    isArchive: Boolean(data.isArchive),
+    // アーティストの投稿でコメントを受け付けるか（投稿時に選ぶ。以前の投稿には無いので受付中）
+    commentsOpen: data.commentsOpen ?? true,
+    createdAt,
+    // 以前の投稿には expiresAt が無いので、作成日時から計算する
+    expiresAt: toDate(data.expiresAt) ?? new Date(createdAt.getTime() + POST_LIFETIME_DAYS * 24 * 60 * 60 * 1000),
+  };
 }
 
 // アトリエ1つ分のデータをまとめてリアルタイム購読する
@@ -76,26 +99,7 @@ export function useAtelier(atelierId, role, uid) {
         limit(POST_LIMIT),
       );
     },
-    (id, data) => {
-      const createdAt = toDate(data.createdAt) ?? new Date();
-      return {
-        id,
-        uid: data.uid,
-        name: data.name ?? '',
-        role: data.role,
-        text: data.text ?? '',
-        reactions: data.reactions ?? {},
-        image: data.image ?? null,
-        decodeGoal: data.decode?.goal ?? null,
-        music: data.music ?? null,
-        isArchive: Boolean(data.isArchive),
-        // アーティストの投稿でコメントを受け付けるか（投稿時に選ぶ。以前の投稿には無いので受付中）
-        commentsOpen: data.commentsOpen ?? true,
-        createdAt,
-        // 以前の投稿には expiresAt が無いので、作成日時から計算する
-        expiresAt: toDate(data.expiresAt) ?? new Date(createdAt.getTime() + POST_LIFETIME_DAYS * 24 * 60 * 60 * 1000),
-      };
-    },
+    mapPost,
     atelierId ? `${atelierId}/posts` : null,
   );
 
@@ -160,6 +164,32 @@ export function useAtelier(atelierId, role, uid) {
     (data) => data.words ?? [],
   );
 
+  // ガチャ：アーティストが「期限後にアーカイブへ入れる」で投稿したもの（期限が過ぎたものだけが引ける。画面側で絞る）
+  const archivePosts = useQuerySnapshot(
+    atelierId ? `${atelierId}/archivePosts` : null,
+    () =>
+      query(collection(db, 'ateliers', atelierId, 'posts'), where('isArchive', '==', true), limit(GACHA_POOL_LIMIT)),
+    mapPost,
+  );
+
+  // ガチャで引いた投稿（ファンのみ。自分の分だけ読める）と、今日もう引いたか
+  const gachaPulls = useQuerySnapshot(
+    atelierId && uid && role === 'fan' ? `${atelierId}/gachaPulls/${uid}` : null,
+    () => query(collection(db, 'ateliers', atelierId, 'gachaPulls'), where('uid', '==', uid)),
+    (id, data) => ({
+      id,
+      postId: data.postId,
+      count: data.count ?? 1,
+      firstAt: toDate(data.firstAt) ?? new Date(),
+      lastAt: toDate(data.lastAt) ?? new Date(),
+    }),
+  );
+  const gachaQuota = useDocSnapshot(
+    atelierId && uid && role === 'fan' ? `${atelierId}/gachaQuota/${uid}` : null,
+    () => doc(db, 'ateliers', atelierId, 'gachaQuota', uid),
+    (data) => ({ day: data.day }),
+  );
+
   // 運営に通報したコメント（アーティストのみ。自分が通報した分だけ読める）
   const reports = useQuerySnapshot(
     atelierId && uid && role === 'artist' ? `reports/${uid}` : null,
@@ -182,6 +212,10 @@ export function useAtelier(atelierId, role, uid) {
     comments: comments.data,
     commentQuota: commentQuota.data,
     mutes: mutes.data,
+    archivePosts: archivePosts.data,
+    gachaPulls: gachaPulls.data,
+    gachaQuota: gachaQuota.data,
+    gachaLoading: archivePosts.loading || gachaPulls.loading || gachaQuota.loading,
     ngWords: ngWords.data ?? [],
     reportedCommentIds: reports.data.map((r) => r.commentId),
     loading: atelier.loading || artist.loading || items.loading,

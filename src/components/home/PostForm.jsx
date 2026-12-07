@@ -145,7 +145,7 @@ export default function PostForm({ isArtist, me, placeholder, onSubmit }) {
             <input type="checkbox" checked={isArchive} onChange={(e) => setArchive(e.target.checked)} />
             <span>
               期限後にアーカイブへ入れる
-              <small>{POST_LIFETIME_DAYS}日後にタイムラインから消え、ガチャ用のアーカイブに残ります</small>
+              <small>{POST_LIFETIME_DAYS}日後にタイムラインから消え、ファンが1日1回引けるガチャに入ります</small>
             </span>
           </label>
 

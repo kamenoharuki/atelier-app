@@ -6,6 +6,7 @@ import TabBar from './components/layout/TabBar';
 import ProfileModal from './components/common/ProfileModal';
 import ComposeButton from './components/home/ComposeButton';
 import Toaster from './components/common/Toaster';
+import GachaScreen from './screens/GachaScreen';
 import HomeScreen from './screens/HomeScreen';
 import NoAtelierScreen from './screens/NoAtelierScreen';
 import NotificationScreen from './screens/NotificationScreen';
@@ -62,6 +63,10 @@ export default function AtelierApp({ authUser, user }) {
     comments,
     commentQuota,
     mutes,
+    archivePosts,
+    gachaPulls,
+    gachaQuota,
+    gachaLoading,
     ngWords,
     reportedCommentIds,
     loading,
@@ -288,6 +293,29 @@ export default function AtelierApp({ authUser, user }) {
     );
   };
 
+  const renderGacha = () => {
+    if (!atelierId || !hasAtelier) return <NoAtelierScreen denied={denied} onJoin={join} />;
+    if (loading || gachaLoading) return <div className="login__spinner" role="status" aria-label="読み込み中" />;
+    return (
+      <GachaScreen
+        role={role}
+        myUid={uid}
+        archivePosts={archivePosts}
+        gachaPulls={gachaPulls}
+        gachaQuota={gachaQuota}
+        avatars={avatars}
+        handles={handles}
+        onDraw={(pool, ownedPostIds) =>
+          api.drawGacha(atelierId, uid, pool, ownedPostIds).catch((e) => {
+            push(errorMessage(e), 'error');
+            return null;
+          })
+        }
+        onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
+      />
+    );
+  };
+
   return (
     <div className="page">
       <div className="app">
@@ -305,6 +333,7 @@ export default function AtelierApp({ authUser, user }) {
 
         <main ref={contentRef} className={`app__content ${detailOpen ? 'app__content--detail' : ''}`}>
           {tab === 'home' && renderHome()}
+          {tab === 'gacha' && renderGacha()}
           {tab === 'notification' && (
             <NotificationScreen
               role={role}

@@ -330,6 +330,37 @@ export async function reportComment(atelierId, reporterUid, commentId) {
   });
 }
 
+/* ===== ガチャ（ファンのみ・1日1回） ===== */
+
+// ガチャを引く。期限が過ぎたアーカイブの投稿（pool）から1つを選び、コレクションに入れる
+//   まだ持っていない投稿があれば、その中から選ぶ（全部そろったら、持っている投稿からもう一度出る）
+//   今日引いた印（gachaQuota）と、引いた記録（gachaPulls/{uid_投稿id}）を同時に書き込む
+//   ルールでも「今日まだ引いていない」「本当にガチャに入る投稿か」を確かめる
+//   戻り値: { postId, isNew: 初めて引いた投稿か }
+export async function drawGacha(atelierId, uid, pool, ownedPostIds) {
+  if (pool.length === 0) throw new UserFacingError('まだガチャに入っている投稿はありません');
+  const owned = new Set(ownedPostIds);
+  const fresh = pool.filter((post) => !owned.has(post.id));
+  const candidates = fresh.length > 0 ? fresh : pool;
+  const post = candidates[Math.floor(Math.random() * candidates.length)];
+
+  const quotaRef = doc(db, 'ateliers', atelierId, 'gachaQuota', uid);
+  const pullRef = doc(db, 'ateliers', atelierId, 'gachaPulls', `${uid}_${post.id}`);
+  return runTransaction(db, async (tx) => {
+    const day = todayJst();
+    const quota = (await tx.get(quotaRef)).data();
+    if (quota?.day === day) throw new UserFacingError('今日はもうガチャを引きました。また明日引けます');
+    const pull = await tx.get(pullRef);
+    tx.set(quotaRef, { day });
+    if (pull.exists()) {
+      tx.update(pullRef, { count: (pull.data().count ?? 1) + 1, lastAt: serverTimestamp() });
+    } else {
+      tx.set(pullRef, { uid, postId: post.id, count: 1, firstAt: serverTimestamp(), lastAt: serverTimestamp() });
+    }
+    return { postId: post.id, isNew: !pull.exists() };
+  });
+}
+
 // アーティストが、自分の投稿のコメントの受付を切り替える（投稿したあとでも変えられる）
 export function setPostCommentsOpen(atelierId, postId, commentsOpen) {
   return updateDoc(doc(db, 'ateliers', atelierId, 'posts', postId), { commentsOpen });

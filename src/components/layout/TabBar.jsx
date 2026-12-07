@@ -1,9 +1,10 @@
-// 画面下部のタブ（ホーム・通知・設定）
-import { HomeIcon, BellIcon, GearIcon } from '../common/icons';
+// 画面下部のタブ（ホーム・ガチャ・通知・設定）
+import { HomeIcon, BellIcon, CapsuleIcon, GearIcon } from '../common/icons';
 import './TabBar.css';
 
 const TABS = [
   { key: 'home', label: 'ルーム', icon: <HomeIcon /> },
+  { key: 'gacha', label: 'ガチャ', icon: <CapsuleIcon /> },
   { key: 'notification', label: '通知', icon: <BellIcon /> },
   { key: 'settings', label: '設定', icon: <GearIcon /> },
 ];

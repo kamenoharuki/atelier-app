@@ -1,0 +1,210 @@
+.gacha-screen {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-lg) 0 96px;
+}
+
+/* ===== ガチャを引くところ ===== */
+.gacha-machine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  margin: 0 var(--space-lg);
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.gacha-machine__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.gacha-machine__lead {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.gacha-machine__button {
+  width: 100%;
+  max-width: 320px;
+  height: 52px;
+  font-size: 16px;
+}
+
+.gacha-machine__note {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* カプセル（上半分がサファイア、下半分が白っぽい）。回しているあいだは揺れる */
+.gacha-capsule {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin: var(--space-sm) 0;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.35),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.gacha-capsule__top,
+.gacha-capsule__bottom {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 50%;
+}
+
+.gacha-capsule__top {
+  top: 0;
+  background: linear-gradient(160deg, #8db4ff, var(--color-primary-fill));
+}
+
+.gacha-capsule__bottom {
+  bottom: 0;
+  border-top: 3px solid rgba(10, 31, 85, 0.5);
+  background: linear-gradient(160deg, #f2f5fc, #c3cfe9);
+}
+
+.gacha-capsule.is-rolling {
+  animation: gacha-shake 0.35s ease-in-out infinite;
+}
+
+@keyframes gacha-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-14deg) translateY(-2px);
+  }
+  75% {
+    transform: rotate(14deg) translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gacha-capsule.is-rolling {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* ===== 引いた結果 ===== */
+.gacha-result {
+  margin-top: var(--space-lg);
+}
+
+.gacha-result__label {
+  margin: 0 var(--space-lg) var(--space-sm);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.gacha-result__label.is-new {
+  color: var(--status-closed);
+}
+
+.gacha-result__card {
+  border-top: 1px solid var(--color-border);
+  animation: gacha-pop 0.35s ease-out;
+}
+
+@keyframes gacha-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gacha-result__card {
+    animation: none;
+  }
+}
+
+/* ===== コレクション（引いた投稿の一覧） ===== */
+.gacha-collection {
+  margin-top: var(--space-xl, 32px);
+}
+
+.gacha-collection__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 var(--space-lg) var(--space-sm);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.gacha-collection__count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.gacha-collection__empty {
+  margin: 0 var(--space-lg);
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.gacha-collection__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+/* アーティストが見る数字 */
+.gacha-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+  width: 100%;
+}
+
+.gacha-stats__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-md) var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.gacha-stats__number {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.gacha-stats__label {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 480px) {
+  .gacha-machine {
+    margin: 0 16px;
+  }
+
+  .gacha-result__label,
+  .gacha-collection__title,
+  .gacha-collection__empty {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+}

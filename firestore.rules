@@ -14,6 +14,8 @@ rules_version = '2';
 //     commentQuota/{fanUid}             ファンがその日に送ったコメントの回数（上限はアーティストが決める commentLimit）と、最後に送った時刻
 //     mutes/{fanUid}                    アーティストがミュートしたファン（アーティストにしか見えない）
 //     moderation/ngWords                アーティストが追加したNGワード（アーティストにしか見えない）
+//     gachaQuota/{fanUid}               ファンが最後にガチャを引いた日（1日1回）
+//     gachaPulls/{fanUid_postId}        ファンがガチャで引いた投稿（コレクション）
 //     members/{fanUid}                  参加中のファン（応援回数つき）
 //     notices/{id}                      ファン → アーティストへの通知（ギフト・応援・参加）
 //     updates/{id}                      アーティスト → ファンへの通知（ステータス・ひとこと・タスク）
@@ -122,6 +124,25 @@ service cloud.firestore {
       return exists(ngWordsPath(atelierId))
         && get(ngWordsPath(atelierId)).data.pattern != ''
         && text.lower().matches(get(ngWordsPath(atelierId)).data.pattern);
+    }
+
+    // ガチャ：1日1回。今日の印（gachaQuota）を同時に書き込み、書き込む前の印が今日でないことを確かめる
+    function gachaQuotaPath(atelierId, uid) {
+      return /databases/$(database)/documents/ateliers/$(atelierId)/gachaQuota/$(uid);
+    }
+
+    function canPullGachaToday(atelierId) {
+      return getAfter(gachaQuotaPath(atelierId, request.auth.uid)).data.day == todayJst()
+        && (!exists(gachaQuotaPath(atelierId, request.auth.uid))
+          || get(gachaQuotaPath(atelierId, request.auth.uid)).data.day != todayJst());
+    }
+
+    // ガチャに入る投稿：アーティストが「期限後にアーカイブへ入れる」で投稿し、期限が過ぎたもの
+    function isGachaPost(atelierId, postId) {
+      let post = get(/databases/$(database)/documents/ateliers/$(atelierId)/posts/$(postId)).data;
+      return post.role == 'artist'
+        && post.get('isArchive', false) == true
+        && post.get('expiresAt', request.time) <= request.time;
     }
 
     function handlePath(handle) {
@@ -376,6 +397,41 @@ service cloud.firestore {
           && request.resource.data.name is string
           && request.resource.data.name.size() <= 20
           && isNow(request.resource.data.createdAt);
+      }
+
+      // ガチャを引いた日：本人だけが、日付が変わったときに今日へ書き換えられる
+      match /gachaQuota/{fanUid} {
+        allow read: if isSelf(fanUid);
+        allow create: if isSelf(fanUid) && isMemberOf(atelierId)
+          && request.resource.data.keys().hasOnly(['day'])
+          && request.resource.data.day == todayJst();
+        allow update: if isSelf(fanUid) && isMemberOf(atelierId)
+          && request.resource.data.keys().hasOnly(['day'])
+          && request.resource.data.day == todayJst()
+          && resource.data.day != todayJst();
+      }
+
+      // ガチャで引いた投稿（コレクション）：本人とアーティストが読める。引くのは1日1回、ガチャに入る投稿だけ
+      //   初めて引いた投稿は作成、もう持っている投稿は回数（count）を1増やす
+      match /gachaPulls/{pullId} {
+        allow read: if isArtistOf(atelierId) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if isMemberOf(atelierId)
+          && request.resource.data.keys().hasOnly(['uid', 'postId', 'count', 'firstAt', 'lastAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.postId is string
+          && pullId == request.auth.uid + '_' + request.resource.data.postId
+          && request.resource.data.count == 1
+          && isNow(request.resource.data.firstAt)
+          && isNow(request.resource.data.lastAt)
+          && isGachaPost(atelierId, request.resource.data.postId)
+          && canPullGachaToday(atelierId);
+        allow update: if isMemberOf(atelierId)
+          && resource.data.uid == request.auth.uid
+          && onlyChanges(['count', 'lastAt'])
+          && request.resource.data.count == resource.data.count + 1
+          && isNow(request.resource.data.lastAt)
+          && isGachaPost(atelierId, resource.data.postId)
+          && canPullGachaToday(atelierId);
       }
 
       match /notices/{noticeId} {
