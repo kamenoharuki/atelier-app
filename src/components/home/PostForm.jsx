@@ -1,6 +1,6 @@
 // 投稿の入力欄（作成ダイアログの中身）
 //   全員が 音楽URL（Spotify / Apple Music）を付けられる
-//   アーティストは 画像の添付 / 解読モード（必要人数） / 期限後のアーカイブ も選べる
+//   アーティストは 画像の添付 / 解読モード（必要人数） / 期限後のアーカイブ / コメントの受付 も選べる
 import { useEffect, useRef, useState } from 'react';
 import { DECODE_GOAL_MAX, MUSIC_URL_MAX, POST_LIFETIME_DAYS, POST_MAX } from '../../constants';
 import { resizeImageToFit } from '../../utils/image';
@@ -16,6 +16,7 @@ export default function PostForm({ isArtist, me, placeholder, onSubmit }) {
   const [decode, setDecode] = useState(false);
   const [goal, setGoal] = useState('10');
   const [isArchive, setArchive] = useState(true);
+  const [commentsOpen, setCommentsOpen] = useState(true);
   const [error, setError] = useState('');
   const inputRef = useRef(null);
   const fileRef = useRef(null);
@@ -50,7 +51,7 @@ export default function PostForm({ isArtist, me, placeholder, onSubmit }) {
 
   const submit = () => {
     if (!canSubmit) return;
-    const artistOptions = isArtist ? { image, decodeGoal: decode ? goalNumber : null, isArchive } : {};
+    const artistOptions = isArtist ? { image, decodeGoal: decode ? goalNumber : null, isArchive, commentsOpen } : {};
     onSubmit(text, { music: music || null, ...artistOptions });
   };
 
@@ -145,6 +146,18 @@ export default function PostForm({ isArtist, me, placeholder, onSubmit }) {
             <span>
               期限後にアーカイブへ入れる
               <small>{POST_LIFETIME_DAYS}日後にタイムラインから消え、ガチャ用のアーカイブに残ります</small>
+            </span>
+          </label>
+
+          <label className="check-option">
+            <input type="checkbox" checked={commentsOpen} onChange={(e) => setCommentsOpen(e.target.checked)} />
+            <span>
+              コメントを受け付ける
+              <small>
+                {commentsOpen
+                  ? 'ファンがこの投稿にコメント（あなたへの手紙）を送れます'
+                  : 'この投稿にはコメントできません（リアクションは付けられます）'}
+              </small>
             </span>
           </label>
         </div>

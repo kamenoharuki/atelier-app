@@ -19,7 +19,7 @@ import {
 } from 'firebase/firestore';
 import { KEY_LENGTH, POST_LIFETIME_DAYS, REACTIONS } from '../constants';
 import { UserFacingError } from '../utils/errors';
-import { checkComment } from '../utils/moderation';
+import { BLOCKED_MESSAGE, buildNgPattern, checkComment } from '../utils/moderation';
 import { todayJst } from '../utils/time';
 import { db } from './config';
 
@@ -112,7 +112,7 @@ export async function setAtelierOpen(atelierId, isOpen) {
   await batch.commit();
 }
 
-// コメントの受付（受付中 / おやすみ）と、ファン1人が1日に送れる回数を保存する
+// ファン1人が1日に送れるコメントの回数を保存する（commentsOpen は以前の「全体のおやすみ」。今は常に true で保存する）
 //   ファンには通知しない（コメント欄の案内と残り回数が、すぐに切り替わる）
 export function saveCommentSettings(atelierId, { commentsOpen, commentLimit }) {
   return updateDoc(atelierRef(atelierId), { commentsOpen, commentLimit });
@@ -214,9 +214,10 @@ export async function sendGift(atelierId, uid, fromName, item) {
 
 // 投稿する。アーティストの投稿はファンへ、ファンの投稿はアーティストへ通知する
 //   options: music 音楽URL（全員）
-//            image 画像のデータURL / decodeGoal 解読に必要な人数（解読モード） / isArchive（ここまでアーティストのみ）
+//            image 画像のデータURL / decodeGoal 解読に必要な人数（解読モード） / isArchive /
+//            commentsOpen この投稿へのコメントを受け付けるか（ここまでアーティストのみ）
 export async function createPost(atelierId, uid, user, text, options = {}) {
-  const { music, image, decodeGoal, isArchive = false } = options;
+  const { music, image, decodeGoal, isArchive = false, commentsOpen = true } = options;
   const post = {
     uid,
     name: user.name,
@@ -231,6 +232,8 @@ export async function createPost(atelierId, uid, user, text, options = {}) {
   if (image) post.image = image;
   if (image && decodeGoal) post.decode = { goal: decodeGoal };
   if (music) post.music = music;
+  // コメントを受け付けない投稿だけ印を付ける（アーティストのみ）
+  if (user.role === 'artist' && !commentsOpen) post.commentsOpen = false;
 
   const batch = writeBatch(db);
   batch.set(newDocIn(atelierId, 'posts'), post);
@@ -255,16 +258,15 @@ export async function createPost(atelierId, uid, user, text, options = {}) {
 }
 
 // アーティストの投稿にコメント（アーティストへの手紙）を送る。ファンのみ・1日 settings.commentLimit 回まで
-//   settings: アーティストの設定 { commentsOpen, commentLimit }（受付休止中・0回なら送れない）
+//   settings: { commentsOpen: その投稿がコメントを受け付けているか, commentLimit: アーティストが決めた1日の回数 }
 //   その日の回数（commentQuota）を1増やすのと同時に書き込む。コメントのIDは「uid_日付_何回目」で、
 //   ルールがこのIDと回数を照らし合わせるので、上限を超えて送ることはできない
 //   送る前に NGワード・URL・連投を自動でチェックし、引っかかったら送らない（utils/moderation.js）
 //   previousTexts: 自分が今までに送ったコメントの本文（同じ内容の連投を止める）
 export async function addComment(atelierId, postId, uid, user, text, settings, previousTexts = []) {
   const { commentsOpen, commentLimit } = settings;
-  if (!commentsOpen || commentLimit === 0) {
-    throw new UserFacingError('現在アーティストはコメント受付を休止中です');
-  }
+  if (!commentsOpen) throw new UserFacingError('この投稿はコメントを受け付けていません');
+  if (commentLimit === 0) throw new UserFacingError('現在アーティストはコメント受付を休止中です');
   const quotaRef = doc(db, 'ateliers', atelierId, 'commentQuota', uid);
   await runTransaction(db, async (tx) => {
     const day = todayJst();
@@ -284,6 +286,10 @@ export async function addComment(atelierId, postId, uid, user, text, settings, p
       text,
       createdAt: serverTimestamp(),
     });
+  }).catch((error) => {
+    // ここまでの確認を通っても拒否されたのは、アーティストが追加したNGワード（ルールで照らし合わせる）に当たったとき
+    if (error.code === 'permission-denied') throw new UserFacingError(BLOCKED_MESSAGE);
+    throw error;
   });
 }
 
@@ -296,6 +302,11 @@ export function muteFan(atelierId, fanUid, fanName) {
 
 export function unmuteFan(atelierId, fanUid) {
   return deleteDoc(doc(db, 'ateliers', atelierId, 'mutes', fanUid));
+}
+
+// アーティストが追加したNGワードを保存する（ルールで使う正規表現も一緒に作る）
+export function saveNgWords(atelierId, words) {
+  return setDoc(doc(db, 'ateliers', atelierId, 'moderation', 'ngWords'), { words, pattern: buildNgPattern(words) });
 }
 
 // コメントを運営に通報する。コメントの内容・送信日時・送信者は、届いたコメントそのものから写す

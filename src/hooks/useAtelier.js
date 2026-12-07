@@ -34,8 +34,7 @@ export function useAtelier(atelierId, role, uid) {
       isOpen: data.isOpen ?? data.status === 'アトリエ解放中',
       online: Boolean(data.online),
       lastActiveAt: toDate(data.lastActiveAt),
-      // コメントの設定（まだ設定していないアトリエは、受付中・1日3回）
-      commentsOpen: data.commentsOpen ?? true,
+      // 1日のコメント回数（まだ設定していないアトリエは、1日3回）
       commentLimit: data.commentLimit ?? COMMENT_LIMIT_DEFAULT,
     }),
   );
@@ -90,6 +89,8 @@ export function useAtelier(atelierId, role, uid) {
         decodeGoal: data.decode?.goal ?? null,
         music: data.music ?? null,
         isArchive: Boolean(data.isArchive),
+        // アーティストの投稿でコメントを受け付けるか（投稿時に選ぶ。以前の投稿には無いので受付中）
+        commentsOpen: data.commentsOpen ?? true,
         createdAt,
         // 以前の投稿には expiresAt が無いので、作成日時から計算する
         expiresAt: toDate(data.expiresAt) ?? new Date(createdAt.getTime() + POST_LIFETIME_DAYS * 24 * 60 * 60 * 1000),
@@ -152,6 +153,13 @@ export function useAtelier(atelierId, role, uid) {
     (id, data) => ({ id, name: data.name ?? '', createdAt: toDate(data.createdAt) ?? new Date() }),
   );
 
+  // アーティストが追加したNGワード（アーティストのみ。ファンには見えない）
+  const ngWords = useDocSnapshot(
+    atelierId && role === 'artist' ? `${atelierId}/moderation/ngWords` : null,
+    () => doc(db, 'ateliers', atelierId, 'moderation', 'ngWords'),
+    (data) => data.words ?? [],
+  );
+
   // 運営に通報したコメント（アーティストのみ。自分が通報した分だけ読める）
   const reports = useQuerySnapshot(
     atelierId && uid && role === 'artist' ? `reports/${uid}` : null,
@@ -174,6 +182,7 @@ export function useAtelier(atelierId, role, uid) {
     comments: comments.data,
     commentQuota: commentQuota.data,
     mutes: mutes.data,
+    ngWords: ngWords.data ?? [],
     reportedCommentIds: reports.data.map((r) => r.commentId),
     loading: atelier.loading || artist.loading || items.loading,
     // お知らせの読み込み中（アーティストのお知らせには届いたコメントも混ざる）

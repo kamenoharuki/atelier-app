@@ -62,6 +62,7 @@ export default function AtelierApp({ authUser, user }) {
     comments,
     commentQuota,
     mutes,
+    ngWords,
     reportedCommentIds,
     loading,
     feedLoading,
@@ -98,21 +99,14 @@ export default function AtelierApp({ authUser, user }) {
   const openedPost = openPostId ? (posts.find((p) => p.id === openPostId) ?? null) : null;
   const detailOpen = tab === 'home' && hasAtelier && !loading && Boolean(openedPost);
 
-  // コメントの設定（アーティストが設定画面で決める。ファンの画面にもリアルタイムで反映される）
-  const commentSettings = {
-    commentsOpen: atelier?.commentsOpen ?? true,
-    commentLimit: atelier?.commentLimit ?? COMMENT_LIMIT_DEFAULT,
-  };
+  // 1日のコメント回数（アーティストが設定画面で決める。ファンの画面にもリアルタイムで反映される）
+  //   投稿ごとにコメントを受け付けるかどうかは、各投稿の commentsOpen（アーティストが投稿時に選ぶ）
+  const commentLimit = atelier?.commentLimit ?? COMMENT_LIMIT_DEFAULT;
   // ファンのコメントの状況：受付休止中か・1日の上限・今日あと何回送れるか（ヘッダーのライフと詳細画面に表示）
   const usedToday = commentQuota?.day === todayJst() ? commentQuota.count : 0;
-  const commentPaused = !commentSettings.commentsOpen || commentSettings.commentLimit === 0;
   const commentStatus =
     role === 'fan' && hasAtelier
-      ? {
-          paused: commentPaused,
-          limit: commentSettings.commentLimit,
-          remaining: Math.max(commentSettings.commentLimit - usedToday, 0),
-        }
+      ? { paused: commentLimit === 0, limit: commentLimit, remaining: Math.max(commentLimit - usedToday, 0) }
       : null;
 
   // ミュートしたファンのコメントは、アーティストの画面（コメント一覧・お知らせ）に出さない
@@ -253,7 +247,10 @@ export default function AtelierApp({ authUser, user }) {
               uid,
               user,
               text,
-              commentSettings,
+              {
+                commentsOpen: posts.find((p) => p.id === postId)?.commentsOpen ?? true,
+                commentLimit,
+              },
               comments.map((c) => c.text),
             ),
           )
@@ -296,7 +293,7 @@ export default function AtelierApp({ authUser, user }) {
           isOpen={isOpen}
           // 受付休止中はライフを出さない
           lives={commentStatus && !commentStatus.paused ? commentStatus.remaining : null}
-          livesMax={commentSettings.commentLimit}
+          livesMax={commentLimit}
           onOpenProfile={() => setProfileFocus('name')}
           onLogout={logout}
         />
@@ -323,10 +320,12 @@ export default function AtelierApp({ authUser, user }) {
               hasAtelier={hasAtelier}
               isOpen={isOpen}
               onChangeOpen={(next) => api.setAtelierOpen(uid, next)}
-              commentSettings={commentSettings}
+              commentLimit={commentLimit}
               onSaveCommentSettings={(next) => api.saveCommentSettings(uid, next)}
               mutes={mutes}
               onUnmute={(fanUid) => api.unmuteFan(uid, fanUid)}
+              ngWords={ngWords}
+              onSaveNgWords={(words) => api.saveNgWords(uid, words)}
               myUid={uid}
               onEditProfile={() => setProfileFocus('name')}
               onEditHandle={() => setProfileFocus('handle')}

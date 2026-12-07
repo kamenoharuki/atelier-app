@@ -1,17 +1,9 @@
-/* コメントの受付の設定（チェックマーク・回数の選択・保存） */
-.comment-settings__open {
-  padding: 4px 0;
-}
-
+/* コメントの回数の設定（回数の選択・保存） */
 .comment-settings__limit {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-top: var(--space-md);
-}
-
-.comment-settings__limit.is-disabled {
-  opacity: 0.5;
 }
 
 .comment-settings__label {
@@ -50,10 +42,6 @@
   border-color: var(--color-primary-fill);
   background: var(--color-primary-fill);
   color: var(--color-on-primary);
-}
-
-.comment-settings__option:disabled {
-  cursor: default;
 }
 
 .comment-settings__option:focus-visible {

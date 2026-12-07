@@ -9,9 +9,11 @@ rules_version = '2';
 //     posts/{postId}                    ホームのタイムライン（アーティストのひとこと・ファンの投稿。メンバー全員が閲覧可）
 //                                       画像・解読モード（decode.goal）はアーティストのみ。expiresAt（7日後）を過ぎるとタイムラインに出ない
 //                                       音楽URL（music。Spotify / Apple Music）は全員が付けられる
+//                                       commentsOpen: false の投稿にはコメントできない（アーティストが投稿時に選ぶ）
 //     comments/{uid_日付_回数}          アーティストの投稿へのコメント（アーティストへの手紙。アーティストと書いた本人だけが閲覧可）
 //     commentQuota/{fanUid}             ファンがその日に送ったコメントの回数（上限はアーティストが決める commentLimit）と、最後に送った時刻
 //     mutes/{fanUid}                    アーティストがミュートしたファン（アーティストにしか見えない）
+//     moderation/ngWords                アーティストが追加したNGワード（アーティストにしか見えない）
 //     members/{fanUid}                  参加中のファン（応援回数つき）
 //     notices/{id}                      ファン → アーティストへの通知（ギフト・応援・参加）
 //     updates/{id}                      アーティスト → ファンへの通知（ステータス・ひとこと・タスク）
@@ -111,6 +113,17 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/ateliers/$(atelierId)/comments/$(commentId)).data;
     }
 
+    // アーティストが追加したNGワード。pattern（words をまとめた正規表現）に当たるコメントは送れない
+    function ngWordsPath(atelierId) {
+      return /databases/$(database)/documents/ateliers/$(atelierId)/moderation/ngWords;
+    }
+
+    function hasNgWord(atelierId, text) {
+      return exists(ngWordsPath(atelierId))
+        && get(ngWordsPath(atelierId)).data.pattern != ''
+        && text.lower().matches(get(ngWordsPath(atelierId)).data.pattern);
+    }
+
     function handlePath(handle) {
       return /databases/$(database)/documents/handles/$(handle);
     }
@@ -195,7 +208,7 @@ service cloud.firestore {
         && request.resource.data.online is bool
         && isNow(request.resource.data.lastActiveAt);
       // オンライン表示（online / lastActiveAt）は本人のブラウザが自動で更新する
-      // コメントの設定：受付中かどうか（commentsOpen）と、1日の回数（commentLimit。0・1・3・5回のどれか）
+      // コメントの設定：1日の回数（commentLimit。0・1・3・5回のどれか）。commentsOpen は以前の「全体の受付」（今は使わない）
       allow update: if isArtistOf(atelierId)
         && onlyChanges(['mood', 'isOpen', 'online', 'lastActiveAt', 'commentsOpen', 'commentLimit'])
         && request.resource.data.get('commentsOpen', true) is bool
@@ -254,7 +267,7 @@ service cloud.firestore {
         // 名前とロールは本人のプロフィールと一致させる（なりすまし防止）
         // 本文は140文字まで（画像か音楽付きなら空でもよい）。画像・解読モード・アーカイブ指定はアーティストのみ
         allow create: if canView(atelierId)
-          && request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'text', 'reactions', 'createdAt', 'expiresAt', 'isArchive', 'image', 'decode', 'music'])
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'text', 'reactions', 'createdAt', 'expiresAt', 'isArchive', 'image', 'decode', 'music', 'commentsOpen'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.name == get(userPath(request.auth.uid)).data.name
           && request.resource.data.role == get(userPath(request.auth.uid)).data.role
@@ -262,6 +275,8 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 140
           && (request.resource.data.text.size() > 0 || 'image' in request.resource.data || 'music' in request.resource.data)
           && (!('music' in request.resource.data) || validMusic(request.resource.data.music))
+          && (!('commentsOpen' in request.resource.data)
+            || (request.resource.data.commentsOpen is bool && request.resource.data.role == 'artist'))
           && request.resource.data.get('reactions', {}) == {}
           && isNow(request.resource.data.createdAt)
           && validExpiry(request.resource.data.expiresAt)
@@ -293,7 +308,7 @@ service cloud.firestore {
       // コメント（アーティストへの手紙）：ファンだけが、アーティストの投稿に送れる
       //   ドキュメントIDは「uid_日付_その日の何回目」。回数（commentQuota）を1増やすのと同時に書き込み、
       //   IDの回数と commentQuota の回数が一致することを確かめるので、アーティストが決めた回数を超えて送ることはできない
-      //   アーティストが受付を休止中（commentsOpen が false）のときは送れない
+      //   アーティストが「コメントを受け付けない」で投稿したもの（commentsOpen が false）には送れない
       //   読めるのはアーティストと、書いた本人だけ（ファン同士では見えない）
       match /comments/{commentId} {
         allow read: if isArtistOf(atelierId)
@@ -306,10 +321,11 @@ service cloud.firestore {
           && request.resource.data.role == 'fan'
           && request.resource.data.postId is string
           && get(/databases/$(database)/documents/ateliers/$(atelierId)/posts/$(request.resource.data.postId)).data.role == 'artist'
+          && get(/databases/$(database)/documents/ateliers/$(atelierId)/posts/$(request.resource.data.postId)).data.get('commentsOpen', true) == true
           && shortText(request.resource.data.text, 140)
           && !request.resource.data.text.lower().matches('.*(https?://|www[.]).*')
+          && !hasNgWord(atelierId, request.resource.data.text)
           && isNow(request.resource.data.createdAt)
-          && atelierOf(atelierId).get('commentsOpen', true) == true
           && getAfter(/databases/$(database)/documents/ateliers/$(atelierId)/commentQuota/$(request.auth.uid)).data.day == todayJst()
           && commentId == request.auth.uid + '_' + string(todayJst()) + '_'
             + string(getAfter(/databases/$(database)/documents/ateliers/$(atelierId)/commentQuota/$(request.auth.uid)).data.count);
@@ -333,6 +349,18 @@ service cloud.firestore {
           && request.resource.data.count <= commentLimitOf(atelierId)
           && ((resource.data.day == todayJst() && request.resource.data.count == resource.data.count + 1)
             || (resource.data.day != todayJst() && request.resource.data.count == 1));
+      }
+
+      // アーティストが追加したNGワード：アーティストだけが読み書きできる（50語まで。src/constants.js の NG_WORD_MAX と合わせる）
+      match /moderation/{docId} {
+        allow read: if isArtistOf(atelierId);
+        allow create, update: if isArtistOf(atelierId)
+          && docId == 'ngWords'
+          && request.resource.data.keys().hasOnly(['words', 'pattern'])
+          && request.resource.data.words is list
+          && request.resource.data.words.size() <= 50
+          && request.resource.data.pattern is string
+          && request.resource.data.pattern.size() <= 20000;
       }
 
       // ミュート：アーティストだけが付け外し・閲覧できる（ファンには、ミュートされているか分からない）

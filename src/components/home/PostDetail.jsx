@@ -24,6 +24,8 @@ export default function PostDetail({
   onDelete,
 }) {
   const acceptsComments = post.role === 'artist';
+  // アーティストが「コメントを受け付けない」で投稿したもの
+  const commentsClosed = acceptsComments && !post.commentsOpen;
   const canDelete = isArtist || post.uid === myUid;
   const [deleting, setDeleting] = useState(false);
 
@@ -65,7 +67,8 @@ export default function PostDetail({
           detail
           onReact={onReact}
         />
-        {acceptsComments ? (
+        {commentsClosed && <p className="post-detail__note">この投稿はコメントを受け付けていません</p>}
+        {acceptsComments && !commentsClosed && (
           <CommentList
             comments={comments}
             avatars={avatars}
@@ -74,12 +77,13 @@ export default function PostDetail({
             onMute={onMuteComment}
             onReport={onReportComment}
           />
-        ) : (
-          <p className="post-detail__note">コメントはアーティストの投稿にだけ送れます</p>
         )}
+        {!acceptsComments && <p className="post-detail__note">コメントはアーティストの投稿にだけ送れます</p>}
       </div>
 
-      {acceptsComments && !isArtist && <CommentBox status={commentStatus} onComment={onComment} />}
+      {acceptsComments && !isArtist && (
+        <CommentBox status={{ ...commentStatus, closed: commentsClosed }} onComment={onComment} />
+      )}
     </div>
   );
 }

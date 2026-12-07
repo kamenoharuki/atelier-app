@@ -14,7 +14,7 @@
 //
 // アトリエ（ateliers/{アーティストの uid}）
 //   { mood: 最新のひとこと, isOpen: 開放中かどうか, online: サイトを開いているか, lastActiveAt: 最後に「まだいる」と記録した時刻,
-//     commentsOpen: コメントを受け付けているか（無ければ受付中）,
+//     commentsOpen: 以前の「全体のコメント受付」（今は使わない。保存するときは常に true）,
 //     commentLimit: ファン1人が1日に送れるコメントの回数（COMMENT_LIMIT_OPTIONS のどれか。無ければ COMMENT_LIMIT_DEFAULT） }
 //
 // TODO・悩み（ateliers/{id}/items）
@@ -26,7 +26,8 @@
 //     decode: { goal: 解読に必要な人数 }（解読モードのときだけ。画像付きの投稿のみ）,
 //     expiresAt: 作成から7日後（これを過ぎるとタイムラインに出なくなる）,
 //     isArchive: 期限後にガチャのアーカイブへ入れる投稿か（アーティストが選ぶ）,
-//     music: Spotify / Apple Music の URL（任意。投稿カードに埋め込みプレイヤーを出す） }
+//     music: Spotify / Apple Music の URL（任意。投稿カードに埋め込みプレイヤーを出す）,
+//     commentsOpen: false ならこの投稿にコメントできない（アーティストが投稿時に選ぶ。無ければ受け付ける） }
 //
 // コメント（ateliers/{id}/comments/{ファンのuid_日付_その日の何回目}）
 //   アーティストの投稿へ、ファンが送る「アーティストへの手紙」。アーティストと書いた本人にしか見えない
@@ -39,6 +40,9 @@
 // ミュート（ateliers/{id}/mutes/{ファンのuid}）  アーティストにしか見えない
 //   { name: ミュートしたときのファンの名前, createdAt }
 //   このファンのコメントは、アーティストの画面（コメント一覧・お知らせ）に出なくなる。ファンには知らされない
+//
+// アーティストが追加したNGワード（ateliers/{id}/moderation/ngWords）  アーティストにしか見えない
+//   { words: 追加した言葉の一覧, pattern: words をまとめた正規表現（ルールが、送られたコメントと照らし合わせる） }
 //
 // 運営への通報（reports/{アトリエid_コメントid}）  アーティストが作る。読めるのは通報した本人だけ（運営は Firebase コンソールで見る）
 //   { atelierId, reporterUid, commentId, postId, commentText, commentCreatedAt, authorUid, authorName, reportedAt }
@@ -110,6 +114,10 @@ export const COMMENT_LIMIT_DEFAULT = 3;
 
 // コメントを続けて送るときに空けなければならない秒数（連投対策。firestore.rules と合わせる）
 export const COMMENT_INTERVAL_SECONDS = 30;
+
+// アーティストが追加できるNGワードの数と、1語の最大文字数（firestore.rules と合わせる）
+export const NG_WORD_MAX = 50;
+export const NG_WORD_LENGTH = 20;
 
 // 音楽URLの最大文字数（firestore.rules と合わせる）
 export const MUSIC_URL_MAX = 300;

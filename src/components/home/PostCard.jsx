@@ -38,7 +38,7 @@ export default function PostCard({
   };
   // アーティストが自分の投稿を見るときは、リアクションのボタンを出さない
   const showReactions = !(post.role === 'artist' && post.uid === myUid);
-  const showCommentButton = !detail && post.role === 'artist';
+  const showCommentButton = !detail && post.role === 'artist' && post.commentsOpen;
 
   const openByKey = (e) => {
     if (!detail && e.target === e.currentTarget && e.key === 'Enter') onOpen();

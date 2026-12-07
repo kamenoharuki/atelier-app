@@ -95,9 +95,9 @@ export function CommentList({ comments, avatars, isArtist, reportedCommentIds = 
   );
 }
 
-// status: { paused: 受付休止中か, limit: 1日の上限, remaining: 今日あと何回送れるか }
+// status: { closed: この投稿はコメントを受け付けない, paused: 受付休止中（1日0回）か, limit: 1日の上限, remaining: 今日あと何回送れるか }
 export function CommentBox({ status, onComment }) {
-  const { paused, limit, remaining } = status;
+  const { closed, paused, limit, remaining } = status;
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -105,12 +105,23 @@ export function CommentBox({ status, onComment }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!text || sending || paused || remaining <= 0) return;
+    if (!text || sending || closed || paused || remaining <= 0) return;
     setSending(true);
     // 送れたら入力欄を空にする（失敗したら書いた文は残る）
     if (await onComment(text)) setDraft('');
     setSending(false);
   };
+
+  if (closed) {
+    return (
+      <div className="comment-box">
+        <p className="comment-box__limit" role="status">
+          この投稿はコメントを受け付けていません
+          <small>リアクションで応援できます</small>
+        </p>
+      </div>
+    );
+  }
 
   if (paused) {
     return (

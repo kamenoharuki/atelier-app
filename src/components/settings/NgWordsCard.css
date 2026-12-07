@@ -1,0 +1,74 @@
+/* NGワードの設定（入力欄・追加した言葉の一覧） */
+.ng-words__form {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.ng-words__form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ng-words__hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.ng-words__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: var(--space-md) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 追加した言葉。右の × で削除する（指で押しやすい大きさにする） */
+.ng-words__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 4px 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.ng-words__remove {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.ng-words__remove:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.ng-words__remove:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.ng-words__empty {
+  margin-top: var(--space-md);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.ng-words__saved {
+  margin-top: var(--space-sm);
+  font-size: 13px;
+  color: var(--status-online);
+}
