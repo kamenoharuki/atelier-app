@@ -1,6 +1,6 @@
 // ログイン後のメイン画面。アトリエのデータを購読し、タブの切り替えと各操作をまとめる
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { signOut, updatePassword } from 'firebase/auth';
+import { signOut, updatePassword, updateProfile } from 'firebase/auth';
 import AppHeader from './components/layout/AppHeader';
 import TabBar from './components/layout/TabBar';
 import ProfileModal from './components/common/ProfileModal';
@@ -81,6 +81,14 @@ export default function AtelierApp({ authUser, user }) {
   useEffect(() => {
     if (role === 'artist' && missing) api.restoreAtelier(uid).catch(() => undefined);
   }, [role, missing, uid]);
+
+  // プロフィールの名前を、ログイン情報（Firebase Authentication）の表示名にも写しておく
+  //   パスワード再設定メールの「〇〇 様」（テンプレートの %DISPLAY_NAME%）に使われる
+  useEffect(() => {
+    if (user.name && authUser.displayName !== user.name) {
+      updateProfile(authUser, { displayName: user.name }).catch(() => undefined);
+    }
+  }, [authUser, user.name]);
   const artistName = artist?.name ?? '';
   const hasAtelier = Boolean(atelierId) && !denied;
 
