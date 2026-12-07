@@ -1,0 +1,91 @@
+/* コメントの受付の設定（チェックマーク・回数の選択・保存） */
+.comment-settings__open {
+  padding: 4px 0;
+}
+
+.comment-settings__limit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: var(--space-md);
+}
+
+.comment-settings__limit.is-disabled {
+  opacity: 0.5;
+}
+
+.comment-settings__label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* 回数は、指で押しやすい大きめのボタンを横に並べて選ぶ */
+.comment-settings__options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.comment-settings__option {
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.comment-settings__option:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+.comment-settings__option.is-selected {
+  border-color: var(--color-primary-fill);
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary);
+}
+
+.comment-settings__option:disabled {
+  cursor: default;
+}
+
+.comment-settings__option:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.comment-settings__hint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.comment-settings__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-top: var(--space-md);
+}
+
+.comment-settings__state {
+  font-size: 13px;
+  color: var(--color-primary);
+}
+
+.comment-settings__state.is-paused {
+  color: var(--status-closed);
+}
+
+.comment-settings__saved {
+  margin-top: var(--space-sm);
+  font-size: 13px;
+  color: var(--status-online);
+}

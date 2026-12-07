@@ -14,7 +14,7 @@ export default function PostDetail({
   myUid,
   isArtist,
   comments,
-  commentsRemaining,
+  commentStatus,
   onBack,
   onReact,
   onComment,
@@ -69,7 +69,7 @@ export default function PostDetail({
         )}
       </div>
 
-      {acceptsComments && !isArtist && <CommentBox remaining={commentsRemaining} onComment={onComment} />}
+      {acceptsComments && !isArtist && <CommentBox status={commentStatus} onComment={onComment} />}
     </div>
   );
 }

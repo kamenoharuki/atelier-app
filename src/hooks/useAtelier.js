@@ -1,7 +1,7 @@
 // プロフィールとアトリエのデータをリアルタイムで購読する
 import { useState } from 'react';
 import { collection, doc, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
-import { DEFAULT_AVATAR, POST_LIFETIME_DAYS } from '../constants';
+import { COMMENT_LIMIT_DEFAULT, DEFAULT_AVATAR, POST_LIFETIME_DAYS } from '../constants';
 import { db } from '../firebase/config';
 import { toDate, useDocSnapshot, useQuerySnapshot } from './useSnapshot';
 
@@ -34,6 +34,9 @@ export function useAtelier(atelierId, role, uid) {
       isOpen: data.isOpen ?? data.status === 'アトリエ解放中',
       online: Boolean(data.online),
       lastActiveAt: toDate(data.lastActiveAt),
+      // コメントの設定（まだ設定していないアトリエは、受付中・1日3回）
+      commentsOpen: data.commentsOpen ?? true,
+      commentLimit: data.commentLimit ?? COMMENT_LIMIT_DEFAULT,
     }),
   );
 

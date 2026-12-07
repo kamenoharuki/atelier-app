@@ -13,7 +13,9 @@
 //   { type: 'preset', preset: 'person' など AVATAR_PRESETS の id } または { type: 'image', src: 画像のデータURL }
 //
 // アトリエ（ateliers/{アーティストの uid}）
-//   { mood: 最新のひとこと, isOpen: 開放中かどうか, online: サイトを開いているか, lastActiveAt: 最後に「まだいる」と記録した時刻 }
+//   { mood: 最新のひとこと, isOpen: 開放中かどうか, online: サイトを開いているか, lastActiveAt: 最後に「まだいる」と記録した時刻,
+//     commentsOpen: コメントを受け付けているか（無ければ受付中）,
+//     commentLimit: ファン1人が1日に送れるコメントの回数（COMMENT_LIMIT_OPTIONS のどれか。無ければ COMMENT_LIMIT_DEFAULT） }
 //
 // TODO・悩み（ateliers/{id}/items）
 //   { id, tag: 'TODO' | '悩み', text, giftCount, done }
@@ -31,7 +33,7 @@
 //   { id, uid, name, role: 'fan', postId: どの投稿へのコメントか, text, createdAt }
 //
 // コメントの回数（ateliers/{id}/commentQuota/{ファンのuid}）
-//   { day: 日本時間の日付（20261026 のような数字）, count: その日に送った回数（最大 COMMENT_DAILY_LIMIT） }
+//   { day: 日本時間の日付（20261026 のような数字）, count: その日に送った回数（最大はアーティストが決めた commentLimit） }
 //
 // 通知
 //   アーティスト向け（notices）: { kind: 'gift' | 'post' | 'join' | 'cheer'（旧仕様）, fromName, itemText, message, createdAt }
@@ -94,8 +96,9 @@ export const POST_MAX = 140;
 // コメントの最大文字数（firestore.rules と合わせる）
 export const COMMENT_MAX = 140;
 
-// ファン1人が1日（日本時間）に送れるコメントの回数（firestore.rules と合わせる）
-export const COMMENT_DAILY_LIMIT = 3;
+// ファン1人が1日（日本時間）に送れるコメントの回数。アーティストが設定画面で選ぶ（firestore.rules と合わせる）
+export const COMMENT_LIMIT_OPTIONS = [0, 1, 3, 5];
+export const COMMENT_LIMIT_DEFAULT = 3;
 
 // 音楽URLの最大文字数（firestore.rules と合わせる）
 export const MUSIC_URL_MAX = 300;

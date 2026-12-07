@@ -10,7 +10,7 @@ import HomeScreen from './screens/HomeScreen';
 import NoAtelierScreen from './screens/NoAtelierScreen';
 import NotificationScreen from './screens/NotificationScreen';
 import SettingsScreen from './screens/SettingsScreen';
-import { COMMENT_DAILY_LIMIT } from './constants';
+import { COMMENT_LIMIT_DEFAULT } from './constants';
 import { useAtelier } from './hooks/useAtelier';
 import { usePostDetail } from './hooks/usePostDetail';
 import { usePresence } from './hooks/usePresence';
@@ -88,9 +88,22 @@ export default function AtelierApp({ authUser, user }) {
   const openedPost = openPostId ? (posts.find((p) => p.id === openPostId) ?? null) : null;
   const detailOpen = tab === 'home' && hasAtelier && !loading && Boolean(openedPost);
 
-  // ファンが今日あと何回コメントできるか（ヘッダーのライフと詳細画面に表示）
+  // コメントの設定（アーティストが設定画面で決める。ファンの画面にもリアルタイムで反映される）
+  const commentSettings = {
+    commentsOpen: atelier?.commentsOpen ?? true,
+    commentLimit: atelier?.commentLimit ?? COMMENT_LIMIT_DEFAULT,
+  };
+  // ファンのコメントの状況：受付休止中か・1日の上限・今日あと何回送れるか（ヘッダーのライフと詳細画面に表示）
   const usedToday = commentQuota?.day === todayJst() ? commentQuota.count : 0;
-  const commentsRemaining = role === 'fan' && hasAtelier ? Math.max(COMMENT_DAILY_LIMIT - usedToday, 0) : null;
+  const commentPaused = !commentSettings.commentsOpen || commentSettings.commentLimit === 0;
+  const commentStatus =
+    role === 'fan' && hasAtelier
+      ? {
+          paused: commentPaused,
+          limit: commentSettings.commentLimit,
+          remaining: Math.max(commentSettings.commentLimit - usedToday, 0),
+        }
+      : null;
 
   const changeTab = (next) => {
     if (openPostId) closePost();
@@ -207,7 +220,7 @@ export default function AtelierApp({ authUser, user }) {
         handles={handles}
         items={items}
         comments={comments}
-        commentsRemaining={commentsRemaining}
+        commentStatus={commentStatus}
         openPost={detailOpen ? openedPost : null}
         hasMorePosts={hasMorePosts}
         morePostsLoading={morePostsLoading}
@@ -215,7 +228,7 @@ export default function AtelierApp({ authUser, user }) {
         onOpenPost={openPost}
         onClosePost={closePost}
         onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
-        onComment={(postId, text) => tryRun(api.addComment(atelierId, postId, uid, user, text))}
+        onComment={(postId, text) => tryRun(api.addComment(atelierId, postId, uid, user, text, commentSettings))}
         onDeletePost={async (postId) => {
           const ok = await tryRun(api.deletePost(atelierId, postId));
           if (ok) {
@@ -244,8 +257,9 @@ export default function AtelierApp({ authUser, user }) {
           profile={user}
           showStatus={role === 'artist' && hasAtelier}
           isOpen={isOpen}
-          lives={commentsRemaining}
-          livesMax={COMMENT_DAILY_LIMIT}
+          // 受付休止中はライフを出さない
+          lives={commentStatus && !commentStatus.paused ? commentStatus.remaining : null}
+          livesMax={commentSettings.commentLimit}
           onOpenProfile={() => setProfileFocus('name')}
           onLogout={logout}
         />
@@ -272,6 +286,8 @@ export default function AtelierApp({ authUser, user }) {
               hasAtelier={hasAtelier}
               isOpen={isOpen}
               onChangeOpen={(next) => api.setAtelierOpen(uid, next)}
+              commentSettings={commentSettings}
+              onSaveCommentSettings={(next) => api.saveCommentSettings(uid, next)}
               myUid={uid}
               onEditProfile={() => setProfileFocus('name')}
               onEditHandle={() => setProfileFocus('handle')}

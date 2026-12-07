@@ -116,7 +116,7 @@ export default function PostForm({ isArtist, me, placeholder, onSubmit }) {
           )}
 
           {/* 解読モード：必要人数のリアクションが集まるまで、ファンには画像がモザイクで表示される */}
-          <label className={`composer__check ${image ? '' : 'is-disabled'}`}>
+          <label className={`check-option ${image ? '' : 'is-disabled'}`}>
             <input type="checkbox" checked={decode} disabled={!image} onChange={(e) => setDecode(e.target.checked)} />
             <span>
               解読モード（モザイク）
@@ -140,7 +140,7 @@ export default function PostForm({ isArtist, me, placeholder, onSubmit }) {
           )}
           {decode && !goalValid && <p className="field__error">1〜{DECODE_GOAL_MAX}人の範囲で入力してください</p>}
 
-          <label className="composer__check">
+          <label className="check-option">
             <input type="checkbox" checked={isArchive} onChange={(e) => setArchive(e.target.checked)} />
             <span>
               期限後にアーカイブへ入れる

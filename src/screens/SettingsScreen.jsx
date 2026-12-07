@@ -1,7 +1,8 @@
-// 設定画面（プロフィール・参加中のアトリエ／アトリエの開放と鍵番号・アカウント・ログアウト）
+// 設定画面（プロフィール・参加中のルーム／ルームの開放・コメントの受付・鍵番号・アカウント・ログアウト）
 import Avatar from '../components/common/Avatar';
 import JoinAtelierForm from '../components/common/JoinAtelierForm';
 import { LogoutIcon, PencilIcon } from '../components/common/icons';
+import CommentSettingsCard from '../components/settings/CommentSettingsCard';
 import KeyCard from '../components/settings/KeyCard';
 import OpenCard from '../components/settings/OpenCard';
 import LeaveButton from '../components/settings/LeaveButton';
@@ -17,6 +18,8 @@ export default function SettingsScreen({
   hasAtelier,
   isOpen,
   onChangeOpen,
+  commentSettings,
+  onSaveCommentSettings,
   onEditProfile,
   onEditHandle,
   onLogout,
@@ -73,6 +76,7 @@ export default function SettingsScreen({
       )}
 
       {role === 'artist' && <OpenCard isOpen={isOpen} onChangeOpen={onChangeOpen} />}
+      {role === 'artist' && <CommentSettingsCard settings={commentSettings} onSave={onSaveCommentSettings} />}
       {role === 'artist' && <KeyCard onLoadKey={onLoadKey} onChangeKey={onChangeKey} />}
 
       <section className="settings-card glass">

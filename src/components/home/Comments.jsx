@@ -1,8 +1,9 @@
 // 投稿の詳細画面のコメント（アーティストへの手紙）
 //   CommentList: コメントの一覧。ファンには自分が送った分だけ、アーティストには全員分が届く（ファン同士では見えない）
-//   CommentBox : 画面の下のコメント入力欄（ファンのみ・1日3回まで。今日あと何回送れるかも表示）
+//   CommentBox : 画面の下のコメント入力欄（ファンのみ・1日の回数はアーティストが決める。今日あと何回送れるかも表示）
+//                アーティストが受付を休止中（または 0回）なら、入力欄の代わりに案内を出す
 import { useState } from 'react';
-import { COMMENT_DAILY_LIMIT, COMMENT_MAX, DEFAULT_AVATAR } from '../../constants';
+import { COMMENT_MAX, DEFAULT_AVATAR } from '../../constants';
 import { formatRelative } from '../../utils/time';
 import Avatar from '../common/Avatar';
 import { SendIcon } from '../common/icons';
@@ -43,7 +44,9 @@ export function CommentList({ comments, avatars, isArtist }) {
   );
 }
 
-export function CommentBox({ remaining, onComment }) {
+// status: { paused: 受付休止中か, limit: 1日の上限, remaining: 今日あと何回送れるか }
+export function CommentBox({ status, onComment }) {
+  const { paused, limit, remaining } = status;
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -51,18 +54,29 @@ export function CommentBox({ remaining, onComment }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!text || sending || remaining <= 0) return;
+    if (!text || sending || paused || remaining <= 0) return;
     setSending(true);
     // 送れたら入力欄を空にする（失敗したら書いた文は残る）
     if (await onComment(text)) setDraft('');
     setSending(false);
   };
 
+  if (paused) {
+    return (
+      <div className="comment-box">
+        <p className="comment-box__limit" role="status">
+          現在アーティストはコメント受付を休止中です
+          <small>リアクションで応援できます</small>
+        </p>
+      </div>
+    );
+  }
+
   if (remaining <= 0) {
     return (
       <div className="comment-box">
         <p className="comment-box__limit" role="status">
-          本日のコメント上限（{COMMENT_DAILY_LIMIT}回）に達しました
+          本日のコメント上限（{limit}回）に達しました
         </p>
       </div>
     );

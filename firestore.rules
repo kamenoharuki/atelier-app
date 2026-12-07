@@ -4,13 +4,13 @@ rules_version = '2';
 //   users/{uid}                         プロフィール（role / name / avatar / atelierId / lastSeenAt / handle）
 //   handles/{handle}                    @ユーザーネーム → 使っている人の uid（同じユーザーネームを2人が使えないようにする）
 //   atelierKeys/{key}                   12桁の鍵番号 → アーティストuid
-//   ateliers/{artistUid}                アトリエ（mood / isOpen / online / lastActiveAt。旧データには status が残っている場合あり）
+//   ateliers/{artistUid}                アトリエ（mood / isOpen / online / lastActiveAt / commentsOpen / commentLimit。旧データには status が残っている場合あり）
 //     items/{itemId}                    TODO / 悩み
 //     posts/{postId}                    ホームのタイムライン（アーティストのひとこと・ファンの投稿。メンバー全員が閲覧可）
 //                                       画像・解読モード（decode.goal）はアーティストのみ。expiresAt（7日後）を過ぎるとタイムラインに出ない
 //                                       音楽URL（music。Spotify / Apple Music）は全員が付けられる
 //     comments/{uid_日付_回数}          アーティストの投稿へのコメント（アーティストへの手紙。アーティストと書いた本人だけが閲覧可）
-//     commentQuota/{fanUid}             ファンがその日に送ったコメントの回数（1日3回まで）
+//     commentQuota/{fanUid}             ファンがその日に送ったコメントの回数（上限はアーティストが決める commentLimit）
 //     members/{fanUid}                  参加中のファン（応援回数つき）
 //     notices/{id}                      ファン → アーティストへの通知（ギフト・応援・参加）
 //     updates/{id}                      アーティスト → ファンへの通知（ステータス・ひとこと・タスク）
@@ -96,6 +96,15 @@ service cloud.firestore {
       return handle == null || (handle is string && handle.matches('^[a-z0-9_]{3,15}$'));
     }
 
+    // アーティストが決めたコメントの設定（未設定なら、受付中・1日3回。src/constants.js の COMMENT_LIMIT_* と合わせる）
+    function atelierOf(atelierId) {
+      return get(/databases/$(database)/documents/ateliers/$(atelierId)).data;
+    }
+
+    function commentLimitOf(atelierId) {
+      return atelierOf(atelierId).get('commentLimit', 3);
+    }
+
     function handlePath(handle) {
       return /databases/$(database)/documents/handles/$(handle);
     }
@@ -161,8 +170,11 @@ service cloud.firestore {
         && request.resource.data.online is bool
         && isNow(request.resource.data.lastActiveAt);
       // オンライン表示（online / lastActiveAt）は本人のブラウザが自動で更新する
+      // コメントの設定：受付中かどうか（commentsOpen）と、1日の回数（commentLimit。0・1・3・5回のどれか）
       allow update: if isArtistOf(atelierId)
-        && onlyChanges(['mood', 'isOpen', 'online', 'lastActiveAt'])
+        && onlyChanges(['mood', 'isOpen', 'online', 'lastActiveAt', 'commentsOpen', 'commentLimit'])
+        && request.resource.data.get('commentsOpen', true) is bool
+        && request.resource.data.get('commentLimit', 3) in [0, 1, 3, 5]
         && request.resource.data.mood is string
         && request.resource.data.mood.size() <= 140
         && request.resource.data.get('isOpen', false) is bool
@@ -255,7 +267,8 @@ service cloud.firestore {
 
       // コメント（アーティストへの手紙）：ファンだけが、アーティストの投稿に送れる
       //   ドキュメントIDは「uid_日付_その日の何回目」。回数（commentQuota）を1増やすのと同時に書き込み、
-      //   IDの回数と commentQuota の回数が一致することを確かめるので、1日3回を超えて送ることはできない
+      //   IDの回数と commentQuota の回数が一致することを確かめるので、アーティストが決めた回数を超えて送ることはできない
+      //   アーティストが受付を休止中（commentsOpen が false）のときは送れない
       //   読めるのはアーティストと、書いた本人だけ（ファン同士では見えない）
       match /comments/{commentId} {
         allow read: if isArtistOf(atelierId)
@@ -270,22 +283,24 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/ateliers/$(atelierId)/posts/$(request.resource.data.postId)).data.role == 'artist'
           && shortText(request.resource.data.text, 140)
           && isNow(request.resource.data.createdAt)
+          && atelierOf(atelierId).get('commentsOpen', true) == true
           && getAfter(/databases/$(database)/documents/ateliers/$(atelierId)/commentQuota/$(request.auth.uid)).data.day == todayJst()
           && commentId == request.auth.uid + '_' + string(todayJst()) + '_'
             + string(getAfter(/databases/$(database)/documents/ateliers/$(atelierId)/commentQuota/$(request.auth.uid)).data.count);
       }
 
-      // その日のコメント回数：本人だけが、1ずつ増やせる（日付が変わったら 1 から数え直す）。最大3回
+      // その日のコメント回数：本人だけが、1ずつ増やせる（日付が変わったら 1 から数え直す）。最大はアーティストが決めた回数
       match /commentQuota/{fanUid} {
         allow read: if isSelf(fanUid);
         allow create: if isSelf(fanUid) && isMemberOf(atelierId)
           && request.resource.data.keys().hasOnly(['day', 'count'])
           && request.resource.data.day == todayJst()
-          && request.resource.data.count == 1;
+          && request.resource.data.count == 1
+          && request.resource.data.count <= commentLimitOf(atelierId);
         allow update: if isSelf(fanUid) && isMemberOf(atelierId)
           && request.resource.data.keys().hasOnly(['day', 'count'])
           && request.resource.data.day == todayJst()
-          && request.resource.data.count <= 3
+          && request.resource.data.count <= commentLimitOf(atelierId)
           && ((resource.data.day == todayJst() && request.resource.data.count == resource.data.count + 1)
             || (resource.data.day != todayJst() && request.resource.data.count == 1));
       }

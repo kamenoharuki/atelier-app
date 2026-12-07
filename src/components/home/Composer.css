@@ -139,36 +139,6 @@
   background: rgba(4, 16, 50, 0.3);
 }
 
-.composer__check {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text);
-  cursor: pointer;
-}
-
-.composer__check input {
-  width: 18px;
-  height: 18px;
-  margin: 2px 0 0;
-  accent-color: var(--color-primary-fill);
-  flex-shrink: 0;
-}
-
-.composer__check small {
-  display: block;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--color-text-muted);
-}
-
-.composer__check.is-disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
 .composer__goal {
   display: flex;
   align-items: center;

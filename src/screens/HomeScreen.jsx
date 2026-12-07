@@ -16,7 +16,7 @@ export default function HomeScreen({
   handles,
   items,
   comments,
-  commentsRemaining,
+  commentStatus,
   openPost,
   hasMorePosts,
   morePostsLoading,
@@ -44,7 +44,7 @@ export default function HomeScreen({
         myUid={myUid}
         isArtist={isArtist}
         comments={commentsByPost[openPost.id] ?? []}
-        commentsRemaining={commentsRemaining}
+        commentStatus={commentStatus}
         onBack={onClosePost}
         onReact={(emoji, mine) => onReact(openPost.id, emoji, mine)}
         onComment={(text) => onComment(openPost.id, text)}

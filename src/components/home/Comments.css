@@ -98,7 +98,7 @@
   border-radius: 50%;
 }
 
-/* 1日の上限に達したときの表示 */
+/* 1日の上限に達したとき・受付休止中の表示 */
 .comment-box__limit {
   flex: 1;
   padding: 10px 14px;
@@ -107,6 +107,13 @@
   font-size: 13px;
   text-align: center;
   color: var(--color-text-secondary);
+}
+
+.comment-box__limit small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 480px) {

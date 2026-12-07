@@ -331,3 +331,34 @@
   gap: var(--space-sm);
   padding-top: var(--space-xs);
 }
+
+/* チェックマークで選ぶ項目（投稿の「解読モード」や、設定の「コメントを受け付ける」） */
+.check-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.check-option input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--color-primary-fill);
+  flex-shrink: 0;
+}
+
+.check-option small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.check-option.is-disabled {
+  cursor: default;
+  opacity: 0.6;
+}

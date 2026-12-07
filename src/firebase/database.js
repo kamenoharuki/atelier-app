@@ -16,7 +16,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { COMMENT_DAILY_LIMIT, KEY_LENGTH, POST_LIFETIME_DAYS, REACTIONS } from '../constants';
+import { KEY_LENGTH, POST_LIFETIME_DAYS, REACTIONS } from '../constants';
 import { UserFacingError } from '../utils/errors';
 import { todayJst } from '../utils/time';
 import { db } from './config';
@@ -108,6 +108,12 @@ export async function setAtelierOpen(atelierId, isOpen) {
     createdAt: serverTimestamp(),
   });
   await batch.commit();
+}
+
+// コメントの受付（受付中 / おやすみ）と、ファン1人が1日に送れる回数を保存する
+//   ファンには通知しない（コメント欄の案内と残り回数が、すぐに切り替わる）
+export function saveCommentSettings(atelierId, { commentsOpen, commentLimit }) {
+  return updateDoc(atelierRef(atelierId), { commentsOpen, commentLimit });
 }
 
 // オンライン表示の自動更新（hooks/usePresence.js から呼ぶ）
@@ -246,17 +252,22 @@ export async function createPost(atelierId, uid, user, text, options = {}) {
   await batch.commit();
 }
 
-// アーティストの投稿にコメント（アーティストへの手紙）を送る。ファンのみ・1日 COMMENT_DAILY_LIMIT 回まで
+// アーティストの投稿にコメント（アーティストへの手紙）を送る。ファンのみ・1日 settings.commentLimit 回まで
+//   settings: アーティストの設定 { commentsOpen, commentLimit }（受付休止中・0回なら送れない）
 //   その日の回数（commentQuota）を1増やすのと同時に書き込む。コメントのIDは「uid_日付_何回目」で、
 //   ルールがこのIDと回数を照らし合わせるので、上限を超えて送ることはできない
-export async function addComment(atelierId, postId, uid, user, text) {
+export async function addComment(atelierId, postId, uid, user, text, settings) {
+  const { commentsOpen, commentLimit } = settings;
+  if (!commentsOpen || commentLimit === 0) {
+    throw new UserFacingError('現在アーティストはコメント受付を休止中です');
+  }
   const quotaRef = doc(db, 'ateliers', atelierId, 'commentQuota', uid);
   await runTransaction(db, async (tx) => {
     const day = todayJst();
     const quota = (await tx.get(quotaRef)).data();
     const count = quota?.day === day ? quota.count + 1 : 1;
-    if (count > COMMENT_DAILY_LIMIT) {
-      throw new UserFacingError(`本日のコメント上限（${COMMENT_DAILY_LIMIT}回）に達しました`);
+    if (count > commentLimit) {
+      throw new UserFacingError(`本日のコメント上限（${commentLimit}回）に達しました`);
     }
     tx.set(quotaRef, { day, count });
     tx.set(doc(db, 'ateliers', atelierId, 'comments', `${uid}_${day}_${count}`), {
