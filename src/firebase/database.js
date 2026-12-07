@@ -351,13 +351,14 @@ export async function drawGacha(atelierId, uid, pool, ownedPostIds) {
     const quota = (await tx.get(quotaRef)).data();
     if (quota?.day === day) throw new UserFacingError('今日はもうガチャを引きました。また明日引けます');
     const pull = await tx.get(pullRef);
+    const count = pull.exists() ? (pull.data().count ?? 1) + 1 : 1;
     tx.set(quotaRef, { day });
     if (pull.exists()) {
-      tx.update(pullRef, { count: (pull.data().count ?? 1) + 1, lastAt: serverTimestamp() });
+      tx.update(pullRef, { count, lastAt: serverTimestamp() });
     } else {
-      tx.set(pullRef, { uid, postId: post.id, count: 1, firstAt: serverTimestamp(), lastAt: serverTimestamp() });
+      tx.set(pullRef, { uid, postId: post.id, count, firstAt: serverTimestamp(), lastAt: serverTimestamp() });
     }
-    return { postId: post.id, isNew: !pull.exists() };
+    return { postId: post.id, isNew: !pull.exists(), count };
   });
 }
 

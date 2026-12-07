@@ -96,44 +96,6 @@
   }
 }
 
-/* ===== 引いた結果 ===== */
-.gacha-result {
-  margin-top: var(--space-lg);
-}
-
-.gacha-result__label {
-  margin: 0 var(--space-lg) var(--space-sm);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-text-secondary);
-}
-
-.gacha-result__label.is-new {
-  color: var(--status-closed);
-}
-
-.gacha-result__card {
-  border-top: 1px solid var(--color-border);
-  animation: gacha-pop 0.35s ease-out;
-}
-
-@keyframes gacha-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gacha-result__card {
-    animation: none;
-  }
-}
-
 /* ===== コレクション（引いた投稿の一覧） ===== */
 .gacha-collection {
   margin-top: var(--space-xl, 32px);
@@ -201,7 +163,6 @@
     margin: 0 16px;
   }
 
-  .gacha-result__label,
   .gacha-collection__title,
   .gacha-collection__empty {
     margin-left: 16px;

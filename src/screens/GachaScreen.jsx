@@ -1,6 +1,7 @@
 // ガチャ画面
 //   ファン      : 1日1回ガチャを引ける。出るのは、アーティストが「期限後にアーカイブへ入れる」で投稿し、
 //                 期限（7日）が過ぎた投稿。引いた投稿は「コレクション」に残り、いつでも見返せる
+//                 引いた結果（NEW! など）は、画面上のバーの通知で知らせる
 //   アーティスト: いまガチャに入っている投稿と、これから入る投稿（期限前）の数・一覧を見られる
 import { useState } from 'react';
 import PostCard from '../components/home/PostCard';
@@ -20,6 +21,7 @@ export default function GachaScreen({
   avatars,
   handles,
   onDraw,
+  onNotify,
   onReact,
 }) {
   const now = Date.now();
@@ -40,14 +42,14 @@ export default function GachaScreen({
       handles={handles}
       myUid={myUid}
       onDraw={onDraw}
+      onNotify={onNotify}
       onReact={onReact}
     />
   );
 }
 
-function FanView({ pool, gachaPulls, drawnToday, avatars, handles, myUid, onDraw, onReact }) {
-  const [phase, setPhase] = useState('idle'); // idle | rolling | result
-  const [result, setResult] = useState(null); // { postId, isNew }
+function FanView({ pool, gachaPulls, drawnToday, avatars, handles, myUid, onDraw, onNotify, onReact }) {
+  const [rolling, setRolling] = useState(false);
 
   const poolById = Object.fromEntries(pool.map((post) => [post.id, post]));
   // コレクション：引いた投稿を、最初に引いた日が新しい順に（削除された投稿は出さない）
@@ -55,28 +57,24 @@ function FanView({ pool, gachaPulls, drawnToday, avatars, handles, myUid, onDraw
     .sort((a, b) => b.firstAt - a.firstAt)
     .map((pull) => ({ pull, post: poolById[pull.postId] }))
     .filter((entry) => entry.post);
-  const pullCounts = Object.fromEntries(gachaPulls.map((pull) => [pull.postId, pull.count]));
 
+  // カプセルを揺らし終わってから、引いた結果を画面上のバーの通知で出す（引いた投稿はコレクションに入る）
   const draw = async () => {
-    setPhase('rolling');
-    setResult(null);
-    const [drawn] = await Promise.all([
+    setRolling(true);
+    const [, drawn] = await Promise.all([
+      wait(ROLL_MS),
       onDraw(
         pool,
         gachaPulls.map((pull) => pull.postId),
       ),
-      wait(ROLL_MS),
     ]);
+    setRolling(false);
     if (drawn) {
-      setResult(drawn);
-      setPhase('result');
-    } else {
-      setPhase('idle');
+      onNotify(drawn.isNew ? 'NEW! コレクションに追加されました' : `もう持っている投稿です（${drawn.count}回目）`);
     }
   };
 
-  const resultPost = result ? poolById[result.postId] : null;
-  const canDraw = pool.length > 0 && !drawnToday && phase === 'idle';
+  const canDraw = pool.length > 0 && !drawnToday && !rolling;
 
   return (
     <div className="gacha-screen">
@@ -86,7 +84,7 @@ function FanView({ pool, gachaPulls, drawnToday, avatars, handles, myUid, onDraw
           アーティストの過去の投稿が、1日1回ランダムで出てきます。引いた投稿はコレクションに残ります。
         </p>
 
-        <div className={`gacha-capsule ${phase === 'rolling' ? 'is-rolling' : ''}`} aria-hidden="true">
+        <div className={`gacha-capsule ${rolling ? 'is-rolling' : ''}`} aria-hidden="true">
           <span className="gacha-capsule__top" />
           <span className="gacha-capsule__bottom" />
         </div>
@@ -96,36 +94,16 @@ function FanView({ pool, gachaPulls, drawnToday, avatars, handles, myUid, onDraw
         ) : (
           <>
             <button type="button" className="btn btn--primary gacha-machine__button" onClick={draw} disabled={!canDraw}>
-              {phase === 'rolling' ? 'ガチャを回しています…' : drawnToday ? '今日はもう引きました' : 'ガチャを引く'}
+              {rolling ? 'ガチャを回しています…' : drawnToday ? '今日はもう引きました' : 'ガチャを引く'}
             </button>
             <p className="gacha-machine__note">
-              {drawnToday && phase !== 'rolling'
+              {drawnToday && !rolling
                 ? 'また明日引けます（日本時間の0時に戻ります）'
                 : `ガチャに入っている投稿：${pool.length}件`}
             </p>
           </>
         )}
       </section>
-
-      {phase === 'result' && resultPost && (
-        <section className="gacha-result" aria-live="polite">
-          <p className={`gacha-result__label ${result.isNew ? 'is-new' : ''}`}>
-            {result.isNew
-              ? 'NEW! コレクションに追加されました'
-              : `もう持っている投稿です（${pullCounts[resultPost.id] ?? 1}回目）`}
-          </p>
-          <div className="gacha-result__card">
-            <PostCard
-              post={resultPost}
-              avatar={avatars[resultPost.uid]}
-              handle={handles[resultPost.uid]}
-              myUid={myUid}
-              detail
-              onReact={(emoji, mine) => onReact(resultPost.id, emoji, mine)}
-            />
-          </div>
-        </section>
-      )}
 
       <section className="gacha-collection" aria-label="コレクション">
         <h2 className="gacha-collection__title">

@@ -311,6 +311,7 @@ export default function AtelierApp({ authUser, user }) {
             return null;
           })
         }
+        onNotify={push}
         onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
       />
     );

@@ -414,7 +414,9 @@ service cloud.firestore {
       // ガチャで引いた投稿（コレクション）：本人とアーティストが読める。引くのは1日1回、ガチャに入る投稿だけ
       //   初めて引いた投稿は作成、もう持っている投稿は回数（count）を1増やす
       match /gachaPulls/{pullId} {
-        allow read: if isArtistOf(atelierId) || (signedIn() && resource.data.uid == request.auth.uid);
+        //   まだ持っていない投稿（ドキュメントがない）も、引くときに「持っているか」を確かめるため読める
+        allow read: if isArtistOf(atelierId)
+          || (signedIn() && (resource == null || resource.data.uid == request.auth.uid));
         allow create: if isMemberOf(atelierId)
           && request.resource.data.keys().hasOnly(['uid', 'postId', 'count', 'firstAt', 'lastAt'])
           && request.resource.data.uid == request.auth.uid
