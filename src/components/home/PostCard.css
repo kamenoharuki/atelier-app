@@ -146,3 +146,25 @@
     padding-right: 16px;
   }
 }
+
+/* 押すとプロフィールが開くアイコン */
+.post__avatar {
+  align-self: flex-start;
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.post__avatar:hover {
+  opacity: 0.85;
+}
+
+.post__avatar:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

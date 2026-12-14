@@ -1,0 +1,80 @@
+/* 投稿者のプロフィール画面 */
+.profile-screen__bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.profile-screen__title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.profile-screen__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.profile-screen__names {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.profile-screen__name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text);
+  word-break: break-word;
+}
+
+.profile-screen__handle {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.profile-screen__me {
+  font-size: 12px;
+  color: var(--color-primary);
+}
+
+.profile-screen__section {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 16px 20px 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.profile-screen__count,
+.profile-screen__hint {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.profile-screen__empty {
+  padding: 8px 20px 24px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.profile-screen__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}

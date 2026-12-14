@@ -24,6 +24,7 @@ export default function PostDetail({
   onReportComment,
   onDelete,
   onToggleComments,
+  onOpenProfile,
 }) {
   const acceptsComments = post.role === 'artist';
   // アーティストが「コメントを受け付けない」で投稿したもの
@@ -50,7 +51,7 @@ export default function PostDetail({
   return (
     <div className="post-detail">
       <div className="post-detail__bar">
-        <button type="button" className="icon-btn" onClick={onBack} aria-label="タイムラインに戻る" title="戻る">
+        <button type="button" className="icon-btn" onClick={onBack} aria-label="前の画面に戻る" title="戻る">
           <ArrowLeftIcon size={20} />
         </button>
         <h2 className="post-detail__title">投稿</h2>
@@ -77,6 +78,7 @@ export default function PostDetail({
           expired={isArtist && post.expiresAt.getTime() <= Date.now()}
           detail
           onReact={onReact}
+          onOpenProfile={() => onOpenProfile(post.uid)}
         />
         {canToggleComments && (
           <label className="check-option post-detail__comments-toggle">

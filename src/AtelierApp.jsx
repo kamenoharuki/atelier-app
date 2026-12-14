@@ -79,7 +79,9 @@ export default function AtelierApp({ authUser, user }) {
   const [profileFocus, setProfileFocus] = useState(null);
   const { toasts, push, dismiss } = useToasts();
   const contentRef = useRef(null);
-  const { openPostId, openPost, closePost } = usePostDetail(contentRef);
+  // 投稿の詳細画面と、投稿者のプロフィール画面（重ねて開ける）
+  const { openPostId, openProfileUid, hasOpenView, openPost, openProfile, closeView, closeAll } =
+    usePostDetail(contentRef);
 
   const isOpen = Boolean(atelier?.isOpen);
   // アーティスト本人は、見ている時点でオンライン
@@ -103,6 +105,7 @@ export default function AtelierApp({ authUser, user }) {
   // 詳細画面で開いている投稿（期限切れなどで見つからなければタイムラインに戻る）
   const openedPost = openPostId ? (posts.find((p) => p.id === openPostId) ?? null) : null;
   const detailOpen = tab === 'home' && hasAtelier && !loading && Boolean(openedPost);
+  const profileOpen = tab === 'home' && hasAtelier && !loading && Boolean(openProfileUid);
 
   // 1日のコメント回数（アーティストが設定画面で決める。ファンの画面にもリアルタイムで反映される）
   //   投稿ごとにコメントを受け付けるかどうかは、各投稿の commentsOpen（アーティストが投稿時に選ぶ）
@@ -121,7 +124,7 @@ export default function AtelierApp({ authUser, user }) {
   }, [comments, mutes]);
 
   const changeTab = (next) => {
-    if (openPostId) closePost();
+    if (hasOpenView) closeAll();
     setTab(next);
   };
 
@@ -238,11 +241,14 @@ export default function AtelierApp({ authUser, user }) {
         reportedCommentIds={reportedCommentIds}
         commentStatus={commentStatus}
         openPost={detailOpen ? openedPost : null}
+        profileUid={profileOpen ? openProfileUid : null}
         hasMorePosts={hasMorePosts}
         morePostsLoading={morePostsLoading}
         onLoadMorePosts={loadMorePosts}
         onOpenPost={openPost}
-        onClosePost={closePost}
+        onClosePost={closeView}
+        onOpenProfile={openProfile}
+        onCloseProfile={closeView}
         onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
         onComment={(postId, text) =>
           tryRun(
@@ -263,7 +269,7 @@ export default function AtelierApp({ authUser, user }) {
         onDeletePost={async (postId) => {
           const ok = await tryRun(api.deletePost(atelierId, postId));
           if (ok) {
-            closePost();
+            closeView();
             push('投稿を削除しました');
           }
           return ok;
@@ -374,7 +380,7 @@ export default function AtelierApp({ authUser, user }) {
           )}
         </main>
 
-        {tab === 'home' && hasAtelier && !loading && !detailOpen && (
+        {tab === 'home' && hasAtelier && !loading && !detailOpen && !profileOpen && (
           <ComposeButton
             isArtist={role === 'artist'}
             me={user}

@@ -1,11 +1,13 @@
 // ホーム画面（アトリエ）
 //   タイムライン（横幅いっぱい）→ TODO・悩みの一覧（ファンはギフトを贈れる）。見出しは付けずにそのまま並べる
 //   投稿を押すと、その投稿の詳細画面（コメントの一覧と入力欄つき）に切り替わる
+//   投稿のアイコンを押すと、投稿者のプロフィール画面（ProfileScreen）に切り替わる
 //   ※ 投稿・TODOの追加は＋ボタン（AtelierApp で表示する ComposeButton）から行う
 //     アーティストは左下（投稿 と TODO・悩み）、ファンは右下（投稿のみ）
 import PostDetail from '../components/home/PostDetail';
 import PostFeed from '../components/home/PostFeed';
 import TaskCard from '../components/home/TaskCard';
+import ProfileScreen from './ProfileScreen';
 import './HomeScreen.css';
 
 export default function HomeScreen({
@@ -19,11 +21,14 @@ export default function HomeScreen({
   reportedCommentIds,
   commentStatus,
   openPost,
+  profileUid,
   hasMorePosts,
   morePostsLoading,
   onLoadMorePosts,
   onOpenPost,
   onClosePost,
+  onOpenProfile,
+  onCloseProfile,
   onReact,
   onComment,
   onMuteComment,
@@ -38,6 +43,9 @@ export default function HomeScreen({
   // コメントを投稿ごとに分けて、古い順に並べる（見えるのは、ファンなら自分の分、アーティストなら全員分）
   const commentsByPost = {};
   [...comments].sort((a, b) => a.createdAt - b.createdAt).forEach((c) => (commentsByPost[c.postId] ??= []).push(c));
+
+  const commentCounts = {};
+  Object.entries(commentsByPost).forEach(([postId, list]) => (commentCounts[postId] = list.length));
 
   if (openPost) {
     return (
@@ -57,12 +65,27 @@ export default function HomeScreen({
         onReportComment={onReportComment}
         onDelete={() => onDeletePost(openPost.id)}
         onToggleComments={(open) => onToggleComments(openPost.id, open)}
+        onOpenProfile={onOpenProfile}
       />
     );
   }
 
-  const commentCounts = {};
-  Object.entries(commentsByPost).forEach(([postId, list]) => (commentCounts[postId] = list.length));
+  if (profileUid) {
+    return (
+      <ProfileScreen
+        profileUid={profileUid}
+        myUid={myUid}
+        isArtist={isArtist}
+        posts={posts}
+        avatars={avatars}
+        handles={handles}
+        commentCounts={commentCounts}
+        onBack={onCloseProfile}
+        onReact={onReact}
+        onOpenPost={onOpenPost}
+      />
+    );
+  }
   const sortedItems = [...items].sort((a, b) => Number(a.done) - Number(b.done));
 
   return (
@@ -79,6 +102,7 @@ export default function HomeScreen({
         onLoadMore={onLoadMorePosts}
         onReact={onReact}
         onOpenPost={onOpenPost}
+        onOpenProfile={onOpenProfile}
       />
 
       <div className="home-screen__tasks">

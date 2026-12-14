@@ -16,6 +16,7 @@ export default function PostFeed({
   onLoadMore,
   onReact,
   onOpenPost,
+  onOpenProfile,
 }) {
   // 画面を開いたまま期限が過ぎた投稿も消えるように、表示するときにも期限を確かめる
   const now = Date.now();
@@ -39,6 +40,7 @@ export default function PostFeed({
                 commentCount={commentCounts[post.id] ?? 0}
                 onReact={(emoji, mine) => onReact(post.id, emoji, mine)}
                 onOpen={() => onOpenPost(post.id)}
+                onOpenProfile={() => onOpenProfile(post.uid)}
               />
             </li>
           ))}

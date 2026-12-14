@@ -1,6 +1,7 @@
 // 投稿1件の表示（タイムラインと詳細画面の両方で使う）
 //   アバター・名前・@ユーザーネーム・日時・本文・画像（解読モード）・音楽・リアクション
 //   タイムラインでは、投稿を押すと詳細画面が開く（リアクションなどのボタンを押したときは開かない）
+//   アイコンを押すと、投稿者のプロフィール画面が開く（onOpenProfile を渡したときだけ）
 import { DEFAULT_AVATAR } from '../../constants';
 import { formatRelative } from '../../utils/time';
 import Avatar from '../common/Avatar';
@@ -30,6 +31,7 @@ export default function PostCard({
   detail = false,
   onReact,
   onOpen,
+  onOpenProfile,
 }) {
   // 投稿のどこを押しても詳細が開くようにする（ボタン・リンク・入力欄・プレイヤーは除く）
   const open = (e) => {
@@ -52,7 +54,18 @@ export default function PostCard({
       tabIndex={detail ? undefined : 0}
       aria-label={detail ? undefined : `${post.name}の投稿の詳細を開く`}
     >
-      <Avatar avatar={avatar ?? DEFAULT_AVATAR} size={detail ? 48 : 40} />
+      {onOpenProfile ? (
+        <button
+          type="button"
+          className="post__avatar"
+          onClick={onOpenProfile}
+          aria-label={`${post.name}さんのプロフィールを見る`}
+        >
+          <Avatar avatar={avatar ?? DEFAULT_AVATAR} size={detail ? 48 : 40} />
+        </button>
+      ) : (
+        <Avatar avatar={avatar ?? DEFAULT_AVATAR} size={detail ? 48 : 40} />
+      )}
       <div className="post__body">
         <div className="post__meta">
           <span className="post__name">{post.name}</span>
