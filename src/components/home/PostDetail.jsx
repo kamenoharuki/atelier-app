@@ -110,6 +110,7 @@ export default function PostDetail({
             reportedCommentIds={reportedCommentIds}
             onMute={onMuteComment}
             onReport={onReportComment}
+            onOpenProfile={onOpenProfile}
           />
         )}
         {!acceptsComments && <p className="post-detail__note">コメントはアーティストの投稿にだけ送れます</p>}

@@ -362,3 +362,40 @@
   cursor: default;
   opacity: 0.6;
 }
+
+/* 押すとプロフィールが開く名前・アイコン（見た目は普通の文字のまま） */
+.profile-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-link:hover {
+  text-decoration: underline;
+}
+
+.profile-link--avatar {
+  flex-shrink: 0;
+  align-self: flex-start;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.profile-link--avatar:hover {
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+.profile-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-radius: 4px;
+}
+
+.profile-link--avatar:focus-visible {
+  border-radius: 50%;
+}

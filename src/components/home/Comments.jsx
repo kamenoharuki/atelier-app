@@ -11,7 +11,8 @@ import { EyeOffIcon, FlagIcon, MoreIcon, SendIcon } from '../common/icons';
 import './Comments.css';
 
 // アーティストは、コメントの「…」から 非表示（ミュート） と 運営への報告 ができる
-export function CommentList({ comments, avatars, isArtist, reportedCommentIds = [], onMute, onReport }) {
+//   ファンのアイコンや名前を押すと、そのファンのプロフィールが開く（アーティストのみ）
+export function CommentList({ comments, avatars, isArtist, reportedCommentIds = [], onMute, onReport, onOpenProfile }) {
   // 操作メニューを開いているコメント
   const [menuId, setMenuId] = useState(null);
 
@@ -47,10 +48,31 @@ export function CommentList({ comments, avatars, isArtist, reportedCommentIds = 
         <ul className="comments__list">
           {comments.map((comment) => (
             <li key={comment.id} className="comment">
-              <Avatar avatar={avatars[comment.uid] ?? DEFAULT_AVATAR} size={32} />
+              {isArtist && onOpenProfile ? (
+                <button
+                  type="button"
+                  className="profile-link profile-link--avatar"
+                  onClick={() => onOpenProfile(comment.uid)}
+                  aria-label={`${comment.name}さんのプロフィールを見る`}
+                >
+                  <Avatar avatar={avatars[comment.uid] ?? DEFAULT_AVATAR} size={32} />
+                </button>
+              ) : (
+                <Avatar avatar={avatars[comment.uid] ?? DEFAULT_AVATAR} size={32} />
+              )}
               <div className="comment__body">
                 <div className="comment__meta">
-                  <span className="comment__name">{isArtist ? comment.name : 'あなた'}</span>
+                  {isArtist && onOpenProfile ? (
+                    <button
+                      type="button"
+                      className="profile-link comment__name"
+                      onClick={() => onOpenProfile(comment.uid)}
+                    >
+                      {comment.name}
+                    </button>
+                  ) : (
+                    <span className="comment__name">{isArtist ? comment.name : 'あなた'}</span>
+                  )}
                   <time className="comment__time" dateTime={comment.createdAt.toISOString()}>
                     {formatRelative(comment.createdAt)}
                   </time>

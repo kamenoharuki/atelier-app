@@ -106,7 +106,8 @@ export default function AtelierApp({ authUser, user }) {
   // 詳細画面で開いている投稿（期限切れなどで見つからなければタイムラインに戻る）
   const openedPost = openPostId ? (posts.find((p) => p.id === openPostId) ?? null) : null;
   const detailOpen = tab === 'home' && hasAtelier && !loading && Boolean(openedPost);
-  const profileOpen = tab === 'home' && hasAtelier && !loading && Boolean(openProfileUid);
+  // プロフィールは、どのタブからでも開ける（ホームの投稿、通知のランキング、設定のミュート中のファン）
+  const profileOpen = hasAtelier && !loading && Boolean(openProfileUid);
 
   // 1日のコメント回数（アーティストが設定画面で決める。ファンの画面にもリアルタイムで反映される）
   //   投稿ごとにコメントを受け付けるかどうかは、各投稿の commentsOpen（アーティストが投稿時に選ぶ）
@@ -356,6 +357,7 @@ export default function AtelierApp({ authUser, user }) {
                 setTab('home');
                 openPost(postId);
               }}
+              onOpenProfile={openProfile}
             />
           )}
           {tab === 'settings' && (
@@ -371,6 +373,7 @@ export default function AtelierApp({ authUser, user }) {
               onSaveCommentSettings={(next) => api.saveCommentSettings(uid, next)}
               mutes={mutes}
               onUnmute={(fanUid) => api.unmuteFan(uid, fanUid)}
+              onOpenProfile={openProfile}
               ngWords={ngWords}
               onSaveNgWords={(words) => api.saveNgWords(uid, words)}
               myUid={uid}

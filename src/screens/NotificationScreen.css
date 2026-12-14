@@ -184,3 +184,17 @@
     padding: var(--space-md);
   }
 }
+
+/* アーティストのランキングは、押すとファンのプロフィールが開く */
+.rank-row--link {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rank-row--link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

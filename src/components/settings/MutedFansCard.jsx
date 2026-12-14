@@ -1,9 +1,9 @@
 // ミュート中のファンの一覧（アーティストのみ）。「解除」を押すと、そのファンのコメントがまた表示される
-//   ミュートしているファンがいないときは表示しない
+//   ミュートしているファンがいないときは表示しない。名前を押すと、そのファンのプロフィールが開く
 import { useState } from 'react';
 import { errorMessage } from '../../utils/errors';
 
-export default function MutedFansCard({ mutes, onUnmute }) {
+export default function MutedFansCard({ mutes, onUnmute, onOpenProfile }) {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
 
@@ -35,7 +35,9 @@ export default function MutedFansCard({ mutes, onUnmute }) {
       </p>
       {mutes.map((mute) => (
         <div key={mute.id} className="settings-row">
-          <span>{mute.name}さん</span>
+          <button type="button" className="profile-link" onClick={() => onOpenProfile(mute.id)}>
+            {mute.name}さん
+          </button>
           <button
             type="button"
             className="btn btn--secondary"

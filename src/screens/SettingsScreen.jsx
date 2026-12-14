@@ -24,6 +24,7 @@ export default function SettingsScreen({
   onSaveCommentSettings,
   mutes,
   onUnmute,
+  onOpenProfile,
   ngWords,
   onSaveNgWords,
   onEditProfile,
@@ -84,7 +85,7 @@ export default function SettingsScreen({
       {role === 'artist' && <OpenCard isOpen={isOpen} onChangeOpen={onChangeOpen} />}
       {role === 'artist' && <CommentSettingsCard settings={{ commentLimit }} onSave={onSaveCommentSettings} />}
       {role === 'artist' && <NgWordsCard words={ngWords} onSave={onSaveNgWords} />}
-      {role === 'artist' && <MutedFansCard mutes={mutes} onUnmute={onUnmute} />}
+      {role === 'artist' && <MutedFansCard mutes={mutes} onUnmute={onUnmute} onOpenProfile={onOpenProfile} />}
       {role === 'artist' && <KeyCard onLoadKey={onLoadKey} onChangeKey={onChangeKey} />}
 
       <section className="settings-card glass">
