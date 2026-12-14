@@ -73,7 +73,7 @@ export async function restoreAtelier(uid) {
 export async function saveProfile(uid, user, profile) {
   const handle = profile.handle || null;
   const batch = writeBatch(db);
-  batch.update(userRef(uid), { name: profile.name, avatar: profile.avatar, handle });
+  batch.update(userRef(uid), { name: profile.name, avatar: profile.avatar, handle, bio: profile.bio ?? '' });
   if (handle !== user.handle) {
     if (handle) {
       const owner = await getDoc(handleRef(handle));

@@ -4,7 +4,8 @@
 //
 // ユーザー（users/{uid}）
 //   { role: 'artist' | 'fan', name, avatar, atelierId（ファンが参加中のアトリエ。アーティストの uid）, lastSeenAt,
-//     handle: 投稿の名前の横に出る @ユーザーネーム（未設定なら null。uid の先頭8文字を代わりに表示） }
+//     handle: 投稿の名前の横に出る @ユーザーネーム（未設定なら null。uid の先頭8文字を代わりに表示）,
+//     bio: 自己紹介文（プロフィール画面に出る。未設定なら空） }
 //
 // ユーザーネームの持ち主（handles/{ユーザーネーム}）
 //   { uid }  同じユーザーネームを2人が使えないようにするための台帳
@@ -129,6 +130,9 @@ export const MUSIC_URL_MAX = 300;
 // @ユーザーネームに使える文字：半角英小文字・数字・_ を3〜15文字（firestore.rules の validHandle と合わせる）
 export const HANDLE_PATTERN = /^[a-z0-9_]{3,15}$/;
 export const HANDLE_MAX = 15;
+
+// 自己紹介文の最大文字数
+export const BIO_MAX = 160;
 
 // 鍵番号の桁数（firestore.rules と合わせる）
 export const KEY_LENGTH = 12;

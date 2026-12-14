@@ -16,6 +16,7 @@ const mapUser = (data) => ({
   name: data.name ?? '',
   avatar: data.avatar ?? DEFAULT_AVATAR,
   handle: data.handle ?? null,
+  bio: data.bio ?? '',
   atelierId: data.atelierId ?? null,
   lastSeenAt: toDate(data.lastSeenAt),
 });

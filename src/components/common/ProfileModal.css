@@ -96,3 +96,12 @@
 .handle-input .input {
   padding-left: 30px;
 }
+
+/* 自己紹介文の入力欄（複数行） */
+.profile-bio {
+  height: auto;
+  min-height: 96px;
+  padding: 10px 14px;
+  line-height: 1.6;
+  resize: vertical;
+}

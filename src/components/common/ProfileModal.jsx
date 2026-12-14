@@ -1,7 +1,7 @@
-// 名前・@ユーザーネーム・アバターを編集するダイアログ
+// 名前・@ユーザーネーム・自己紹介文・アバターを編集するダイアログ
 //   focus: 開いたときに最初に入力する欄（'name' か 'handle'）
 import { useEffect, useRef, useState } from 'react';
-import { AVATAR_PRESETS, HANDLE_MAX, HANDLE_PATTERN } from '../../constants';
+import { AVATAR_PRESETS, BIO_MAX, HANDLE_MAX, HANDLE_PATTERN } from '../../constants';
 import { errorMessage } from '../../utils/errors';
 import { resizeImage } from '../../utils/image';
 import Avatar from './Avatar';
@@ -15,6 +15,7 @@ export default function ProfileModal({ profile, focus = 'name', onSave, onClose 
   const [name, setName] = useState(profile.name);
   const [avatar, setAvatar] = useState(profile.avatar);
   const [handle, setHandle] = useState(profile.handle ?? '');
+  const [bio, setBio] = useState(profile.bio ?? '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const nameRef = useRef(null);
@@ -66,7 +67,7 @@ export default function ProfileModal({ profile, focus = 'name', onSave, onClose 
     }
     setSaving(true);
     try {
-      await onSave({ name: trimmedName, avatar, handle: handle || null });
+      await onSave({ name: trimmedName, avatar, handle: handle || null, bio: bio.trim() });
     } catch (err) {
       setError(errorMessage(err, '保存できませんでした。もう一度お試しください'));
       setSaving(false);
@@ -143,6 +144,21 @@ export default function ProfileModal({ profile, focus = 'name', onSave, onClose 
           </div>
           <span className={handleValid ? 'field__hint' : 'field__error'}>
             半角英小文字・数字・_ の3〜15文字。ほかの人と同じものは使えません（空欄なら自動のIDを表示）
+          </span>
+        </label>
+
+        <label className="field">
+          <span className="field__label">自己紹介</span>
+          <textarea
+            className="input profile-bio"
+            value={bio}
+            rows={4}
+            maxLength={BIO_MAX}
+            placeholder="好きなことや、ひとことなど"
+            onChange={(e) => setBio(e.target.value)}
+          />
+          <span className="field__hint">
+            {bio.length} / {BIO_MAX}（プロフィール画面に表示されます）
           </span>
         </label>
 

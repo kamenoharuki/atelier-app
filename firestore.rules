@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // データ構造
-//   users/{uid}                         プロフィール（role / name / avatar / atelierId / lastSeenAt / handle）
+//   users/{uid}                         プロフィール（role / name / avatar / atelierId / lastSeenAt / handle / bio）
 //   handles/{handle}                    @ユーザーネーム → 使っている人の uid（同じユーザーネームを2人が使えないようにする）
 //   atelierKeys/{key}                   12桁の鍵番号 → アーティストuid
 //   ateliers/{artistUid}                アトリエ（mood / isOpen / online / lastActiveAt / commentsOpen / commentLimit。旧データには status が残っている場合あり）
@@ -56,6 +56,11 @@ service cloud.firestore {
 
     function validName(name) {
       return name is string && name.size() > 0 && name.size() <= 20;
+    }
+
+    // 自己紹介文：160文字まで（空でもよい）
+    function validBio(bio) {
+      return bio is string && bio.size() <= 160;
     }
 
     function validAvatar(avatar) {
@@ -162,8 +167,9 @@ service cloud.firestore {
       // ロールは変更不可。参加アトリエは、実際にメンバーになっている場合のみ設定できる
       // @ユーザーネームを変えるときは、同時に台帳（handles）でその名前を自分のものにしていること
       allow update: if isSelf(uid)
-        && onlyChanges(['name', 'avatar', 'atelierId', 'lastSeenAt', 'handle'])
+        && onlyChanges(['name', 'avatar', 'atelierId', 'lastSeenAt', 'handle', 'bio'])
         && validName(request.resource.data.name)
+        && validBio(request.resource.data.get('bio', ''))
         && validAvatar(request.resource.data.avatar)
         && validHandle(request.resource.data.get('handle', null))
         && (request.resource.data.get('handle', null) == resource.data.get('handle', null)

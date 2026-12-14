@@ -1,5 +1,5 @@
 // 投稿者のプロフィール画面（投稿のアイコンを押すと開く）
-//   アイコン・名前・@ユーザーネーム・アーティストの印と、その人の投稿の一覧
+//   アイコン・名前・@ユーザーネーム・アーティストの印・自己紹介文と、その人の投稿の一覧
 //   ファンに見えるのは、タイムラインと同じく作成から7日以内の投稿だけ。アーティストには過去の分も出る
 import { DEFAULT_AVATAR } from '../constants';
 import Avatar from '../components/common/Avatar';
@@ -51,6 +51,7 @@ export default function ProfileScreen({
           {profileUid === myUid && <p className="profile-screen__me">あなたのプロフィールです</p>}
         </div>
       </section>
+      {profile?.bio && <p className="profile-screen__bio">{profile.bio}</p>}
 
       <section aria-label={`${name}さんの投稿`}>
         <h3 className="profile-screen__section">

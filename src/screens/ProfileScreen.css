@@ -49,6 +49,16 @@
   color: var(--color-primary);
 }
 
+.profile-screen__bio {
+  padding: 12px 20px 20px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--color-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .profile-screen__section {
   display: flex;
   align-items: baseline;
@@ -77,4 +87,10 @@
   padding: 0;
   list-style: none;
   border-top: 1px solid var(--color-border);
+}
+
+/* 自己紹介文があるときは、名前の下にそのまま続ける（区切り線は自己紹介文の下だけ） */
+.profile-screen__head:has(+ .profile-screen__bio) {
+  padding-bottom: 4px;
+  border-bottom: none;
 }
