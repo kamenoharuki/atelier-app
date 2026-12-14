@@ -81,7 +81,7 @@ export default function AtelierApp({ authUser, user }) {
   const { toasts, push, dismiss } = useToasts();
   const contentRef = useRef(null);
   // 投稿の詳細画面と、投稿者のプロフィール画面（重ねて開ける）
-  const { openPostId, openProfileUid, hasOpenView, openPost, openProfile, closeView, closeAll } =
+  const { openPostId, openProfileUid, hasOpenView, justOpened, openPost, openProfile, closeView, closeAll } =
     usePostDetail(contentRef);
 
   const isOpen = Boolean(atelier?.isOpen);
@@ -402,6 +402,7 @@ export default function AtelierApp({ authUser, user }) {
         {profileOpen && (
           <ProfileScreen
             profileUid={openProfileUid}
+            slideIn={justOpened}
             myUid={uid}
             isArtist={role === 'artist'}
             posts={posts}

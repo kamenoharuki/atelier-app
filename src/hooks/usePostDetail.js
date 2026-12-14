@@ -7,12 +7,15 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 export function usePostDetail(scrollRef) {
   // 開いている画面の重なり：[{ kind: 'post' | 'profile', id }]（最後が一番上）
   const [stack, setStack] = useState([]);
+  // 最後の操作が「開く」だったか（開いたときだけ、プロフィールを右からスライドさせる。戻ってきたときは動かさない）
+  const [justOpened, setJustOpened] = useState(false);
   const stackRef = useRef(stack);
   // 画面を開く前のスクロール位置（重なりの深さごと）と、次に戻すスクロール位置
   const savedScroll = useRef([]);
   const nextScroll = useRef(null);
 
   const update = useCallback((next, scroll) => {
+    setJustOpened(next.length > stackRef.current.length);
     stackRef.current = next;
     nextScroll.current = scroll;
     setStack(next);
@@ -74,6 +77,7 @@ export function usePostDetail(scrollRef) {
     openPostId: top?.kind === 'post' ? top.id : null,
     openProfileUid: top?.kind === 'profile' ? top.id : null,
     hasOpenView: stack.length > 0,
+    justOpened,
     openPost,
     openProfile,
     closeView,

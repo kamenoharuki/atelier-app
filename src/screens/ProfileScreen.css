@@ -8,6 +8,26 @@
   background: linear-gradient(180deg, #0d2a6e 0%, var(--color-background) 45%, #081843 100%);
 }
 
+/* 開くときは右からスライドしてくる（投稿の詳細から戻ってきたときは動かさない） */
+.profile-screen.is-sliding-in {
+  animation: profile-slide-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes profile-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-screen.is-sliding-in {
+    animation: none;
+  }
+}
+
 .profile-screen__bar {
   display: flex;
   align-items: center;

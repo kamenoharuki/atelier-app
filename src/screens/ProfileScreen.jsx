@@ -10,6 +10,7 @@ import './ProfileScreen.css';
 
 export default function ProfileScreen({
   profileUid,
+  slideIn,
   myUid,
   isArtist,
   posts,
@@ -32,7 +33,12 @@ export default function ProfileScreen({
   const handle = profile?.handle ?? handles[profileUid] ?? profileUid.slice(0, 8);
 
   return (
-    <div className="profile-screen" role="dialog" aria-modal="true" aria-label={`${name}さんのプロフィール`}>
+    <div
+      className={`profile-screen ${slideIn ? 'is-sliding-in' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${name}さんのプロフィール`}
+    >
       <div className="profile-screen__bar">
         <button type="button" className="icon-btn" onClick={onBack} aria-label="前の画面に戻る" title="戻る">
           <ArrowLeftIcon size={20} />
