@@ -1,8 +1,8 @@
 /* ===== 丸い＋ボタン ===== */
 .fab {
   position: absolute;
-  /* タブバー（60px）の上に浮かせる */
-  bottom: calc(60px + var(--space-md));
+  /* タブバー（60px と、iPhone の下のホームバーの分）の上に浮かせる */
+  bottom: calc(60px + env(safe-area-inset-bottom) + var(--space-md));
   z-index: 30;
   width: 56px;
   height: 56px;

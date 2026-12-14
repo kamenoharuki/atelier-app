@@ -1,6 +1,6 @@
 .toaster {
   position: fixed;
-  top: var(--space-md);
+  top: calc(env(safe-area-inset-top) + var(--space-md));
   left: 50%;
   z-index: 100;
   width: min(420px, calc(100% - 32px));

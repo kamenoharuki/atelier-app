@@ -5,6 +5,9 @@ import './styles/theme.css';
 import './styles/common.css';
 import './styles/layout.css';
 import App from './App';
+import { watchAppHeight } from './utils/viewport';
+
+watchAppHeight();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
