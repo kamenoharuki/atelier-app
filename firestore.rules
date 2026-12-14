@@ -6,7 +6,7 @@ rules_version = '2';
 //   atelierKeys/{key}                   12桁の鍵番号 → アーティストuid
 //   ateliers/{artistUid}                アトリエ（mood / isOpen / online / lastActiveAt / commentsOpen / commentLimit。旧データには status が残っている場合あり）
 //     items/{itemId}                    TODO / 悩み
-//     posts/{postId}                    ホームのタイムライン（アーティストのひとこと・ファンの投稿。メンバー全員が閲覧可）
+//     posts/{postId}                    ホームのタイムライン（アーティストのひとこと。投稿はアーティストのみ。メンバー全員が閲覧可）
 //                                       画像・解読モード（decode.goal）はアーティストのみ。expiresAt（7日後）を過ぎるとタイムラインに出ない
 //                                       音楽URL（music。Spotify / Apple Music）は全員が付けられる
 //                                       commentsOpen: false の投稿にはコメントできない（アーティストが投稿時に選び、あとから切り替えられる）
@@ -292,8 +292,10 @@ service cloud.firestore {
       match /posts/{postId} {
         allow read: if canView(atelierId);
         // 名前とロールは本人のプロフィールと一致させる（なりすまし防止）
-        // 本文は140文字まで（画像か音楽付きなら空でもよい）。画像・解読モード・アーカイブ指定はアーティストのみ
-        allow create: if canView(atelierId)
+        // 投稿できるのはアーティストだけ（ファンは投稿できない）
+        // 本文は140文字まで（画像か音楽付きなら空でもよい）
+        allow create: if isArtistOf(atelierId)
+          && request.resource.data.role == 'artist'
           && request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'text', 'reactions', 'createdAt', 'expiresAt', 'isArchive', 'image', 'decode', 'music', 'commentsOpen'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.name == get(userPath(request.auth.uid)).data.name
@@ -447,7 +449,7 @@ service cloud.firestore {
         allow create: if signedIn()
           && existsAfter(memberPath(atelierId, request.auth.uid))
           && request.resource.data.keys().hasOnly(['kind', 'fromUid', 'fromName', 'itemText', 'message', 'createdAt'])
-          && request.resource.data.kind in ['gift', 'post', 'join']
+          && request.resource.data.kind in ['gift', 'join']
           && request.resource.data.fromUid == request.auth.uid
           && request.resource.data.fromName == get(userPath(request.auth.uid)).data.name
           && (!('itemText' in request.resource.data) || shortText(request.resource.data.itemText, 100))

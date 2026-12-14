@@ -26,7 +26,11 @@ export default function PostFeed({
   return (
     <section className="post-feed" aria-label="タイムライン">
       {visible.length === 0 ? (
-        <p className="post-feed__empty">まだ投稿はありません。＋ボタンから最初のひとことを投稿してみましょう。</p>
+        <p className="post-feed__empty">
+          {isArtist
+            ? 'まだ投稿はありません。＋ボタンから最初のひとことを投稿してみましょう。'
+            : 'まだ投稿はありません。'}
+        </p>
       ) : (
         <ol className="post-feed__list">
           {visible.map((post) => (

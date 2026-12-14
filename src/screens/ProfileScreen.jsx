@@ -1,12 +1,17 @@
-// 投稿者のプロフィール画面（投稿のアイコンを押すと、ヘッダーと下のタブも隠した全画面の別ページで開く）
-//   アイコン・名前・@ユーザーネーム・アーティストの印・自己紹介文と、その人の投稿の一覧
-//   ファンに見えるのは、タイムラインと同じく作成から7日以内の投稿だけ。アーティストには過去の分も出る
+// プロフィール画面（アイコンなどを押すと、ヘッダーと下のタブも隠した全画面の別ページで開く）
+//   共通      : アイコン・名前・@ユーザーネーム・アーティストの印・自己紹介文
+//   アーティスト: その人の投稿の一覧（ファンに見えるのは、タイムラインと同じく作成から7日以内の投稿だけ）
+//   ファン      : アーティストが見たときだけ、応援ランキングの順位と、そのファンが送ったコメントの一覧（投稿は出さない）
 import { DEFAULT_AVATAR } from '../constants';
 import Avatar from '../components/common/Avatar';
 import { ArrowLeftIcon } from '../components/common/icons';
 import PostCard from '../components/home/PostCard';
 import { useUserDoc } from '../hooks/useAtelier';
+import { formatRelative } from '../utils/time';
 import './ProfileScreen.css';
+
+// 投稿の冒頭（どの投稿へのコメントかを示す）
+const snippet = (text) => (text.length > 24 ? text.slice(0, 24) + '…' : text);
 
 export default function ProfileScreen({
   profileUid,
@@ -17,6 +22,9 @@ export default function ProfileScreen({
   avatars,
   handles,
   commentCounts,
+  ranking,
+  comments,
+  mutedUids,
   onBack,
   onReact,
   onOpenPost,
@@ -24,13 +32,19 @@ export default function ProfileScreen({
   const { data: profile } = useUserDoc(profileUid);
   const now = Date.now();
   const theirPosts = posts.filter((post) => post.uid === profileUid && (isArtist || post.expiresAt.getTime() > now));
+  const theirComments = comments
+    .filter((comment) => comment.uid === profileUid)
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const rankIndex = ranking.findIndex((entry) => entry.id === profileUid);
 
-  // プロフィールが読めるまでは、投稿に書かれた名前などを使う
-  const latest = theirPosts[0];
-  const name = profile?.name || latest?.name || '';
-  const role = profile?.role ?? latest?.role;
+  // プロフィールが読めるまでは、投稿・コメント・ランキングに書かれた名前などを使う
+  const name = profile?.name || theirPosts[0]?.name || theirComments[0]?.name || ranking[rankIndex]?.name || '';
+  const role = profile?.role ?? theirPosts[0]?.role ?? (theirComments.length > 0 || rankIndex >= 0 ? 'fan' : null);
   const avatar = profile?.avatar ?? avatars[profileUid] ?? DEFAULT_AVATAR;
   const handle = profile?.handle ?? handles[profileUid] ?? profileUid.slice(0, 8);
+  const postTexts = Object.fromEntries(posts.map((post) => [post.id, post.text]));
+  // ファンのプロフィールの詳しい内容（順位・コメント）は、アーティストにだけ見せる
+  const showFanDetails = isArtist && role === 'fan';
 
   return (
     <div
@@ -56,37 +70,99 @@ export default function ProfileScreen({
             </p>
             <p className="profile-screen__handle">@{handle}</p>
             {profileUid === myUid && <p className="profile-screen__me">あなたのプロフィールです</p>}
+            {showFanDetails && mutedUids.includes(profileUid) && (
+              <p className="profile-screen__muted">ミュート中（投稿の詳細のコメント一覧とお知らせには出ません）</p>
+            )}
           </div>
         </section>
         {profile?.bio && <p className="profile-screen__bio">{profile.bio}</p>}
 
-        <section aria-label={`${name}さんの投稿`}>
-          <h3 className="profile-screen__section">
-            投稿
-            <span className="profile-screen__count">{theirPosts.length}件</span>
-            {!isArtist && <span className="profile-screen__hint">（直近7日間）</span>}
-          </h3>
-          {theirPosts.length === 0 ? (
-            <p className="profile-screen__empty">表示できる投稿はありません</p>
-          ) : (
-            <ol className="profile-screen__list">
-              {theirPosts.map((post) => (
-                <li key={post.id}>
-                  <PostCard
-                    post={post}
-                    avatar={avatar}
-                    handle={handle}
-                    myUid={myUid}
-                    expired={isArtist && post.expiresAt.getTime() <= now}
-                    commentCount={commentCounts[post.id] ?? 0}
-                    onReact={(emoji, mine) => onReact(post.id, emoji, mine)}
-                    onOpen={() => onOpenPost(post.id)}
-                  />
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+        {showFanDetails && (
+          <>
+            <section className="profile-screen__rank" aria-label="応援ランキング">
+              <span className="profile-screen__rank-label">応援ランキング</span>
+              {rankIndex >= 0 ? (
+                <p className="profile-screen__rank-value">
+                  <strong>{rankIndex + 1}位</strong>
+                  <span>
+                    {ranking.length}人中・ギフト{ranking[rankIndex].count}回
+                  </span>
+                </p>
+              ) : (
+                <p className="profile-screen__rank-value">
+                  <strong>圏外</strong>
+                  <span>ランキングに入っていません（ルームを抜けた、または上位{ranking.length}人の外）</span>
+                </p>
+              )}
+            </section>
+
+            <section aria-label={`${name}さんのコメント`}>
+              <h3 className="profile-screen__section">
+                コメント
+                <span className="profile-screen__count">{theirComments.length}件</span>
+                <span className="profile-screen__hint">（あなたにだけ見えています）</span>
+              </h3>
+              {theirComments.length === 0 ? (
+                <p className="profile-screen__empty">まだコメントはありません</p>
+              ) : (
+                <ol className="profile-screen__list">
+                  {theirComments.map((comment) => {
+                    const postText = postTexts[comment.postId];
+                    return (
+                      <li key={comment.id} className="profile-comment">
+                        <p className="profile-comment__text">{comment.text}</p>
+                        <div className="profile-comment__meta">
+                          <time dateTime={comment.createdAt.toISOString()}>{formatRelative(comment.createdAt)}</time>
+                          {postText !== undefined ? (
+                            <button
+                              type="button"
+                              className="profile-link profile-comment__post"
+                              onClick={() => onOpenPost(comment.postId)}
+                            >
+                              「{snippet(postText) || '画像・音楽の投稿'}」へのコメント
+                            </button>
+                          ) : (
+                            <span>削除された投稿、または古い投稿へのコメント</span>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </section>
+          </>
+        )}
+
+        {role === 'artist' && (
+          <section aria-label={`${name}さんの投稿`}>
+            <h3 className="profile-screen__section">
+              投稿
+              <span className="profile-screen__count">{theirPosts.length}件</span>
+              {!isArtist && <span className="profile-screen__hint">（直近7日間）</span>}
+            </h3>
+            {theirPosts.length === 0 ? (
+              <p className="profile-screen__empty">表示できる投稿はありません</p>
+            ) : (
+              <ol className="profile-screen__list">
+                {theirPosts.map((post) => (
+                  <li key={post.id}>
+                    <PostCard
+                      post={post}
+                      avatar={avatar}
+                      handle={handle}
+                      myUid={myUid}
+                      expired={isArtist && post.expiresAt.getTime() <= now}
+                      commentCount={commentCounts[post.id] ?? 0}
+                      onReact={(emoji, mine) => onReact(post.id, emoji, mine)}
+                      onOpen={() => onOpenPost(post.id)}
+                    />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

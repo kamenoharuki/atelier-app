@@ -1,6 +1,5 @@
 // 丸い＋ボタン（フローティングボタン）と、押すと開く作成ダイアログ
-//   アーティスト: 画面の左下。投稿 と TODO・悩み のどちらも作れる
-//   ファン      : 画面の右下。投稿だけ
+//   アーティストだけが使う（画面の左下）。投稿 と TODO・悩み のどちらも作れる（ファンは投稿できない）
 import { useState } from 'react';
 import ComposerModal from './ComposerModal';
 import { PlusIcon } from '../common/icons';

@@ -389,11 +389,12 @@ export default function AtelierApp({ authUser, user }) {
           )}
         </main>
 
-        {tab === 'home' && hasAtelier && !loading && !detailOpen && !profileOpen && (
+        {/* 投稿・TODOを作れるのはアーティストだけ（ファンは投稿できない） */}
+        {role === 'artist' && tab === 'home' && hasAtelier && !loading && !detailOpen && !profileOpen && (
           <ComposeButton
-            isArtist={role === 'artist'}
+            isArtist
             me={user}
-            placeholder={role === 'artist' ? 'いま何してる？' : `${artistName}さんやファンのみんなに向けて投稿する`}
+            placeholder="いま何してる？"
             onPost={(text, options) => run(api.createPost(atelierId, uid, user, text, options))}
             onAddItem={(tag, text) => run(api.addItem(atelierId, tag, text))}
           />
@@ -412,9 +413,16 @@ export default function AtelierApp({ authUser, user }) {
             avatars={avatars}
             handles={handles}
             commentCounts={commentCounts}
+            ranking={ranking}
+            comments={comments}
+            mutedUids={mutes.map((m) => m.id)}
             onBack={closeView}
             onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
-            onOpenPost={openPost}
+            // 投稿の詳細はホームに出すので、通知や設定から開いたプロフィールでもホームに切り替える
+            onOpenPost={(postId) => {
+              setTab('home');
+              openPost(postId);
+            }}
           />
         )}
       </div>

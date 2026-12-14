@@ -22,6 +22,7 @@
 //   { id, tag: 'TODO' | '悩み', text, giftCount, done }
 //
 // タイムラインの投稿（ateliers/{id}/posts）
+//   投稿できるのはアーティストだけ（以前のファンの投稿は残っている場合がある）
 //   { id, uid, name, role, text, createdAt, reactions: { ユーザーのuid: ['❤️', '🔥', ...] },
 //     image: 画像のデータURL（アーティストのみ・任意）,
 //     decode: { goal: 解読に必要な人数 }（解読モードのときだけ。画像付きの投稿のみ）,

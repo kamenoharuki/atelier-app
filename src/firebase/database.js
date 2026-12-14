@@ -212,10 +212,9 @@ export async function sendGift(atelierId, uid, fromName, item) {
 
 /* ===== タイムライン ===== */
 
-// 投稿する。アーティストの投稿はファンへ、ファンの投稿はアーティストへ通知する
-//   options: music 音楽URL（全員）
-//            image 画像のデータURL / decodeGoal 解読に必要な人数（解読モード） / isArchive /
-//            commentsOpen この投稿へのコメントを受け付けるか（ここまでアーティストのみ）
+// 投稿する（アーティストのみ。ファンは投稿できない）。ファンには「ひとことを投稿しました」と通知する
+//   options: music 音楽URL / image 画像のデータURL / decodeGoal 解読に必要な人数（解読モード） / isArchive /
+//            commentsOpen この投稿へのコメントを受け付けるか
 export async function createPost(atelierId, uid, user, text, options = {}) {
   const { music, image, decodeGoal, isArchive = false, commentsOpen = true } = options;
   const post = {
@@ -232,28 +231,18 @@ export async function createPost(atelierId, uid, user, text, options = {}) {
   if (image) post.image = image;
   if (image && decodeGoal) post.decode = { goal: decodeGoal };
   if (music) post.music = music;
-  // コメントを受け付けない投稿だけ印を付ける（アーティストのみ）
-  if (user.role === 'artist' && !commentsOpen) post.commentsOpen = false;
+  // コメントを受け付けない投稿だけ印を付ける
+  if (!commentsOpen) post.commentsOpen = false;
 
   const batch = writeBatch(db);
   batch.set(newDocIn(atelierId, 'posts'), post);
   const summary = text || (image ? (decodeGoal ? '解読モードの画像' : '画像') : '音楽');
-  if (user.role === 'artist') {
-    if (text) batch.update(atelierRef(atelierId), { mood: text });
-    batch.set(newDocIn(atelierId, 'updates'), {
-      kind: 'mood',
-      text: text ? `ひとことを投稿しました：「${text}」` : `${summary}を投稿しました`,
-      createdAt: serverTimestamp(),
-    });
-  } else {
-    batch.set(newDocIn(atelierId, 'notices'), {
-      kind: 'post',
-      fromUid: uid,
-      fromName: user.name,
-      message: summary,
-      createdAt: serverTimestamp(),
-    });
-  }
+  if (text) batch.update(atelierRef(atelierId), { mood: text });
+  batch.set(newDocIn(atelierId, 'updates'), {
+    kind: 'mood',
+    text: text ? `ひとことを投稿しました：「${text}」` : `${summary}を投稿しました`,
+    createdAt: serverTimestamp(),
+  });
   await batch.commit();
 }
 
