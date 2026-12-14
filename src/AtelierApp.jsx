@@ -10,6 +10,7 @@ import GachaScreen from './screens/GachaScreen';
 import HomeScreen from './screens/HomeScreen';
 import NoAtelierScreen from './screens/NoAtelierScreen';
 import NotificationScreen from './screens/NotificationScreen';
+import ProfileScreen from './screens/ProfileScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import { COMMENT_LIMIT_DEFAULT } from './constants';
 import { useAtelier } from './hooks/useAtelier';
@@ -122,6 +123,13 @@ export default function AtelierApp({ authUser, user }) {
     const muted = new Set(mutes.map((m) => m.id));
     return muted.size > 0 ? comments.filter((c) => !muted.has(c.uid)) : comments;
   }, [comments, mutes]);
+
+  // 投稿ごとのコメントの数（プロフィール画面の投稿に出す）
+  const commentCounts = useMemo(() => {
+    const counts = {};
+    visibleComments.forEach((c) => (counts[c.postId] = (counts[c.postId] ?? 0) + 1));
+    return counts;
+  }, [visibleComments]);
 
   const changeTab = (next) => {
     if (hasOpenView) closeAll();
@@ -241,14 +249,12 @@ export default function AtelierApp({ authUser, user }) {
         reportedCommentIds={reportedCommentIds}
         commentStatus={commentStatus}
         openPost={detailOpen ? openedPost : null}
-        profileUid={profileOpen ? openProfileUid : null}
         hasMorePosts={hasMorePosts}
         morePostsLoading={morePostsLoading}
         onLoadMorePosts={loadMorePosts}
         onOpenPost={openPost}
         onClosePost={closeView}
         onOpenProfile={openProfile}
-        onCloseProfile={closeView}
         onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
         onComment={(postId, text) =>
           tryRun(
@@ -391,6 +397,22 @@ export default function AtelierApp({ authUser, user }) {
         )}
 
         <TabBar active={tab} onChange={changeTab} badges={{ notification: hasAtelier ? unread : 0 }} />
+
+        {/* 投稿者のプロフィール：ヘッダーと下のタブも隠して、全画面の別ページとして重ねる */}
+        {profileOpen && (
+          <ProfileScreen
+            profileUid={openProfileUid}
+            myUid={uid}
+            isArtist={role === 'artist'}
+            posts={posts}
+            avatars={avatars}
+            handles={handles}
+            commentCounts={commentCounts}
+            onBack={closeView}
+            onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
+            onOpenPost={openPost}
+          />
+        )}
       </div>
 
       {profileFocus && <ProfileModal profile={user} focus={profileFocus} onSave={saveProfile} onClose={closeProfile} />}
