@@ -1,5 +1,5 @@
 // ホーム画面（アトリエ）
-//   タイムライン（横幅いっぱい）→ TODO・悩みの一覧（ファンはギフトを贈れる）。見出しは付けずにそのまま並べる
+//   タイムライン（横幅いっぱい）→ TODO・悩みの一覧。見出しは付けずにそのまま並べる
 //   投稿を押すと、その投稿の詳細画面（コメントの一覧と入力欄つき）に切り替わる
 //   投稿のアイコンを押すと、投稿者のプロフィール画面が全画面で開く（AtelierApp で表示する ProfileScreen）
 //   ファンは、タイムラインの下のボタンから、アーティストの過去の投稿の一覧（プロフィール）を開ける
@@ -36,7 +36,6 @@ export default function HomeScreen({
   onDeletePost,
   onToggleComments,
   onToggleDone,
-  onSendGift,
 }) {
   const isArtist = role === 'artist';
 
@@ -109,13 +108,7 @@ export default function HomeScreen({
 
         <div className="gallery" aria-label="TODO・悩み">
           {sortedItems.map((item) => (
-            <TaskCard
-              key={item.id}
-              item={item}
-              isArtist={isArtist}
-              onToggleDone={() => onToggleDone(item.id)}
-              onSendGift={() => onSendGift(item.id)}
-            />
+            <TaskCard key={item.id} item={item} isArtist={isArtist} onToggleDone={() => onToggleDone(item.id)} />
           ))}
         </div>
       </div>

@@ -19,7 +19,7 @@
 //     commentLimit: ファン1人が1日に送れるコメントの回数（COMMENT_LIMIT_OPTIONS のどれか。無ければ COMMENT_LIMIT_DEFAULT） }
 //
 // TODO・悩み（ateliers/{id}/items）
-//   { id, tag: 'TODO' | '悩み', text, giftCount, done }
+//   { id, tag: 'TODO' | '悩み', text, done }（以前の分には、今は使わない giftCount が残っている）
 //
 // タイムラインの投稿（ateliers/{id}/posts）
 //   投稿できるのはアーティストだけ（以前のファンの投稿は残っている場合がある）
@@ -55,7 +55,8 @@
 //   { atelierId, reporterUid, commentId, postId, commentText, commentCreatedAt, authorUid, authorName, reportedAt }
 //
 // 通知
-//   アーティスト向け（notices）: { kind: 'gift' | 'post' | 'join' | 'cheer'（旧仕様）, fromName, itemText, message, createdAt }
+//   アーティスト向け（notices）: { kind: 'join' | 'post' / 'cheer'（旧仕様）, fromName, message, createdAt }
+//     以前のギフトのお知らせ（kind: 'gift'）が残っていても表示しない
 //   ファン向け（updates）     : { kind: 'status' | 'mood' | 'item' | 'done', text, createdAt }
 
 /* ===== ロール ===== */

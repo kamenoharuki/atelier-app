@@ -88,13 +88,3 @@
   border-radius: 50%;
   background: radial-gradient(circle, var(--color-accent) 0 4px, var(--color-accent-soft) 5px);
 }
-
-.gift-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-text-secondary);
-}

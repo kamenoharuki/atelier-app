@@ -16,8 +16,8 @@ rules_version = '2';
 //     moderation/ngWords                アーティストが追加したNGワード（アーティストにしか見えない）
 //     gachaQuota/{fanUid}               ファンが最後にガチャを引いた日（1日1回）
 //     gachaPulls/{fanUid_postId}        ファンがガチャで引いた投稿（コレクション）
-//     members/{fanUid}                  参加中のファン（応援回数つき）
-//     notices/{id}                      ファン → アーティストへの通知（ギフト・応援・参加）
+//     members/{fanUid}                  参加中のファン（リアクション・コメントの回数つき）
+//     notices/{id}                      ファン → アーティストへの通知（参加）
 //     updates/{id}                      アーティスト → ファンへの通知（ステータス・ひとこと・タスク）
 //   reports/{atelierId_commentId}       アーティストから運営への、コメントの通報（運営は Firebase コンソールで見る）
 service cloud.firestore {
@@ -267,20 +267,16 @@ service cloud.firestore {
       match /items/{itemId} {
         allow read: if canView(atelierId);
         allow create: if isArtistOf(atelierId)
-          && request.resource.data.keys().hasOnly(['tag', 'text', 'giftCount', 'done', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['tag', 'text', 'done', 'createdAt'])
           && request.resource.data.tag in ['TODO', '悩み']
           && shortText(request.resource.data.text, 100)
-          && request.resource.data.giftCount == 0
           && request.resource.data.done == false
           && isNow(request.resource.data.createdAt);
         allow delete: if isArtistOf(atelierId);
-        // アーティストは完了状態のみ、ファンはギフト数を1ずつ増やすことのみ可能
-        allow update: if (isArtistOf(atelierId)
-            && onlyChanges(['done'])
-            && request.resource.data.done is bool)
-          || (isMemberOf(atelierId)
-            && onlyChanges(['giftCount'])
-            && request.resource.data.giftCount == resource.data.giftCount + 1);
+        // アーティストが完了状態を切り替える
+        allow update: if isArtistOf(atelierId)
+          && onlyChanges(['done'])
+          && request.resource.data.done is bool;
       }
 
       // reactionCount / commentCount：今までに付けたリアクションと送ったコメントの数（応援ランキングはこの合計）
@@ -289,23 +285,20 @@ service cloud.firestore {
         // 正しい鍵番号を知っているファンだけが参加できる
         allow create: if isSelf(memberId)
           && get(userPath(memberId)).data.role == 'fan'
-          && request.resource.data.keys().hasOnly(['key', 'name', 'avatar', 'handle', 'giftCount', 'reactionCount', 'commentCount', 'joinedAt'])
+          && request.resource.data.keys().hasOnly(['key', 'name', 'avatar', 'handle', 'reactionCount', 'commentCount', 'joinedAt'])
           && get(/databases/$(database)/documents/atelierKeys/$(request.resource.data.key)).data.artistUid == atelierId
           && validName(request.resource.data.name)
           && validAvatar(request.resource.data.avatar)
           && request.resource.data.get('handle', null) == getAfter(userPath(memberId)).data.get('handle', null)
-          && request.resource.data.giftCount == 0
           && request.resource.data.get('reactionCount', 0) == 0
           && request.resource.data.get('commentCount', 0) == 0
           && isNow(request.resource.data.joinedAt);
         allow update: if isSelf(memberId)
-          && onlyChanges(['name', 'avatar', 'handle', 'giftCount', 'reactionCount', 'commentCount'])
+          && onlyChanges(['name', 'avatar', 'handle', 'reactionCount', 'commentCount'])
           && validName(request.resource.data.name)
           && validAvatar(request.resource.data.avatar)
           && (!('handle' in request.resource.data.diff(resource.data).affectedKeys())
             || request.resource.data.handle == getAfter(userPath(memberId)).data.get('handle', null))
-          && (request.resource.data.giftCount == resource.data.giftCount
-            || request.resource.data.giftCount == resource.data.giftCount + 1)
           && countStep('reactionCount')
           && countStep('commentCount');
         allow update: if isArtistOf(atelierId)
@@ -474,12 +467,10 @@ service cloud.firestore {
         allow read, delete: if isArtistOf(atelierId);
         allow create: if signedIn()
           && existsAfter(memberPath(atelierId, request.auth.uid))
-          && request.resource.data.keys().hasOnly(['kind', 'fromUid', 'fromName', 'itemText', 'message', 'createdAt'])
-          && request.resource.data.kind in ['gift', 'join']
+          && request.resource.data.keys().hasOnly(['kind', 'fromUid', 'fromName', 'createdAt'])
+          && request.resource.data.kind == 'join'
           && request.resource.data.fromUid == request.auth.uid
           && request.resource.data.fromName == get(userPath(request.auth.uid)).data.name
-          && (!('itemText' in request.resource.data) || shortText(request.resource.data.itemText, 100))
-          && (!('message' in request.resource.data) || shortText(request.resource.data.message, 140))
           && isNow(request.resource.data.createdAt);
       }
 

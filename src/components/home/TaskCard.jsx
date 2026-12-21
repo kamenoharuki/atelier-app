@@ -1,11 +1,10 @@
 // TODO / 悩み の1件分のカード
-//   アーティスト: チェックで完了を切り替え、ギフト数を表示
-//   ファン: 完了状態を表示し、ギフトを贈れる
-import GiftButton from './GiftButton';
-import { CheckIcon, GiftIcon } from '../common/icons';
+//   アーティスト: チェックで完了を切り替える
+//   ファン: 完了状態を表示する
+import { CheckIcon } from '../common/icons';
 import './TaskCard.css';
 
-export default function TaskCard({ item, isArtist, onToggleDone, onSendGift }) {
+export default function TaskCard({ item, isArtist, onToggleDone }) {
   const isWorry = item.tag === '悩み';
   return (
     <article className={`task-card glass ${item.done ? 'is-done' : ''}`}>
@@ -39,14 +38,6 @@ export default function TaskCard({ item, isArtist, onToggleDone, onSendGift }) {
           {item.tag}
           {item.done && ' · 完了'}
         </span>
-        {isArtist ? (
-          <span className="gift-count" aria-label={`ギフト ${item.giftCount}件`}>
-            <GiftIcon size={15} />
-            {item.giftCount}
-          </span>
-        ) : (
-          <GiftButton count={item.giftCount} onSend={onSendGift} />
-        )}
       </div>
     </article>
   );

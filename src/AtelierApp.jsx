@@ -25,8 +25,6 @@ import { todayJst } from './utils/time';
 // アーティストに届く通知の文面
 const artistNoticeText = (notice) => {
   switch (notice.kind) {
-    case 'gift':
-      return `${notice.fromName}さんから「${notice.itemText}」にギフトが届きました`;
     case 'cheer':
       return `${notice.fromName}さんから応援メッセージ：「${notice.message}」`;
     case 'post':
@@ -159,7 +157,7 @@ export default function AtelierApp({ authUser, user }) {
     setTab(next);
   };
 
-  // アーティストにはファンからの反応（ギフト・投稿・参加・コメント）、ファンにはアーティストの更新を通知する
+  // アーティストにはファンからの反応（参加・コメント）、ファンにはアーティストの更新を通知する
   const feed = useMemo(() => {
     if (role !== 'artist') {
       // 投稿のお知らせは、押すとその投稿が開く（以前のお知らせには投稿の情報が無いので、本文が同じ投稿を探す）
@@ -184,7 +182,9 @@ export default function AtelierApp({ authUser, user }) {
       postId: c.postId,
       commentId: c.id,
     }));
-    return [...notices.map((n) => ({ id: n.id, text: artistNoticeText(n), createdAt: n.createdAt })), ...commentNotices]
+    // 以前のギフトのお知らせ（今はギフトの機能が無い）は出さない
+    const shown = notices.filter((n) => n.kind !== 'gift');
+    return [...shown.map((n) => ({ id: n.id, text: artistNoticeText(n), createdAt: n.createdAt })), ...commentNotices]
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, FEED_LIMIT);
   }, [role, notices, updates, visibleComments, posts, artistName]);
@@ -284,7 +284,7 @@ export default function AtelierApp({ authUser, user }) {
     return map;
   }, [members, atelierId, artist, uid, user.handle]);
 
-  // 応援ランキング：今までに付けたリアクションと送ったコメントの合計が多い順（同じならギフトが多い順）
+  // 応援ランキング：今までに付けたリアクションと送ったコメントの合計が多い順
   const ranking = members
     .map((m) => ({
       id: m.id,
@@ -292,10 +292,9 @@ export default function AtelierApp({ authUser, user }) {
       reactions: m.reactionCount ?? 0,
       comments: m.commentCount ?? 0,
       count: (m.reactionCount ?? 0) + (m.commentCount ?? 0),
-      gifts: m.giftCount,
       isMe: m.id === uid,
     }))
-    .sort((a, b) => b.count - a.count || b.gifts - a.gifts);
+    .sort((a, b) => b.count - a.count);
   // 自分（ファン）のランキングの回数。まだ数えていなければ null（そのあいだはリアクションしても数えない）
   const myMember = role === 'fan' ? members.find((m) => m.id === uid) : null;
   const react = (postId, emoji, mine) =>
@@ -368,10 +367,6 @@ export default function AtelierApp({ authUser, user }) {
         onToggleDone={(id) => {
           const item = findItem(id);
           if (item) run(api.toggleDone(atelierId, item));
-        }}
-        onSendGift={(id) => {
-          const item = findItem(id);
-          if (item) run(api.sendGift(atelierId, uid, user.name, item));
         }}
       />
     );

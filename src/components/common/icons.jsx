@@ -50,18 +50,6 @@ export function CheckIcon(props) {
   );
 }
 
-export function GiftIcon(props) {
-  return (
-    <Svg size={16} {...props}>
-      <rect x="4" y="9" width="16" height="11" rx="1.5" />
-      <path d="M4 9h16v3.5H4V9Z" />
-      <path d="M12 9v11" />
-      <path d="M12 9c-1.6 0-3-1.1-3-2.6C9 5.1 10 4 11.3 4 12.6 4 12 6.5 12 9Z" />
-      <path d="M12 9c1.6 0 3-1.1 3-2.6C15 5.1 14 4 12.7 4 11.4 4 12 6.5 12 9Z" />
-    </Svg>
-  );
-}
-
 export function HomeIcon(props) {
   return (
     <Svg size={22} {...props}>

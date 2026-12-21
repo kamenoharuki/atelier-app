@@ -6,6 +6,8 @@ import { db } from '../firebase/config';
 import { toDate, useDocSnapshot, useQuerySnapshot } from './useSnapshot';
 
 const NOTICE_LIMIT = 50;
+// 読み込むメンバー（ファン）の最大人数（応援ランキングは、この中で並べる）
+const MEMBER_LIMIT = 500;
 const POST_PAGE = 50; // アーティストが「さらに読み込む」を押すたびに増やす件数
 const COMMENT_LIMIT = 300;
 const GACHA_POOL_LIMIT = 300; // ガチャに入る投稿として読み込む最大件数
@@ -76,18 +78,17 @@ export function useAtelier(atelierId, role, uid) {
   const items = useQuerySnapshot(
     atelierId,
     () => query(collection(db, 'ateliers', atelierId, 'items'), orderBy('createdAt', 'desc')),
-    (id, data) => ({ id, tag: data.tag, text: data.text, giftCount: data.giftCount ?? 0, done: Boolean(data.done) }),
+    (id, data) => ({ id, tag: data.tag, text: data.text, done: Boolean(data.done) }),
   );
 
   const members = useQuerySnapshot(
     atelierId,
-    () => query(collection(db, 'ateliers', atelierId, 'members'), orderBy('giftCount', 'desc'), limit(NOTICE_LIMIT)),
+    () => query(collection(db, 'ateliers', atelierId, 'members'), limit(MEMBER_LIMIT)),
     (id, data) => ({
       id,
       name: data.name ?? '',
       avatar: data.avatar ?? DEFAULT_AVATAR,
       handle: data.handle ?? null,
-      giftCount: data.giftCount ?? 0,
       // ランキングの回数（まだ数えていない以前からのメンバーは null）
       reactionCount: data.reactionCount ?? null,
       commentCount: data.commentCount ?? null,

@@ -125,7 +125,7 @@ export function updatePresence(atelierId, online) {
 
 export async function addItem(atelierId, tag, text) {
   const batch = writeBatch(db);
-  batch.set(newDocIn(atelierId, 'items'), { tag, text, giftCount: 0, done: false, createdAt: serverTimestamp() });
+  batch.set(newDocIn(atelierId, 'items'), { tag, text, done: false, createdAt: serverTimestamp() });
   batch.set(newDocIn(atelierId, 'updates'), {
     kind: 'item',
     text: `${tag === 'TODO' ? 'タスク' : '悩み'}「${text}」を追加しました`,
@@ -176,7 +176,6 @@ export async function joinAtelier(uid, user, key) {
     name: user.name,
     avatar: user.avatar,
     handle: user.handle ?? null,
-    giftCount: 0,
     reactionCount: 0,
     commentCount: 0,
     joinedAt: serverTimestamp(),
@@ -195,20 +194,6 @@ export async function leaveAtelier(uid, atelierId) {
   const batch = writeBatch(db);
   batch.delete(memberRef(atelierId, uid));
   batch.update(userRef(uid), { atelierId: null });
-  await batch.commit();
-}
-
-export async function sendGift(atelierId, uid, fromName, item) {
-  const batch = writeBatch(db);
-  batch.update(doc(db, 'ateliers', atelierId, 'items', item.id), { giftCount: increment(1) });
-  batch.update(memberRef(atelierId, uid), { giftCount: increment(1) });
-  batch.set(newDocIn(atelierId, 'notices'), {
-    kind: 'gift',
-    fromUid: uid,
-    fromName,
-    itemText: item.text,
-    createdAt: serverTimestamp(),
-  });
   await batch.commit();
 }
 

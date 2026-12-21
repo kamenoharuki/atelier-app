@@ -21,7 +21,7 @@ const ROLES = [
   {
     role: 'fan',
     title: 'ファンとしてはじめる',
-    description: '鍵番号でルームに参加して、ギフトや応援メッセージを届けます。',
+    description: '鍵番号でルームに参加して、リアクションやコメントで応援します。',
     icon: <HeartIcon size={22} />,
   },
 ];

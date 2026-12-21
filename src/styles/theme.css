@@ -13,7 +13,7 @@
 
   /* アクセント（サファイアブルー）
      primary: 文字・枠・アイコン用 / primary-fill: ボタンなど面で塗る用（白文字）
-     accent: 「悩み」・ファン・ギフトなど、primary と区別したい箇所用の淡いサファイア */
+     accent: 「悩み」・ファンなど、primary と区別したい箇所用の淡いサファイア */
   --color-primary: #8db4ff;
   --color-primary-soft: rgba(141, 180, 255, 0.14);
   --color-primary-fill: #2563d9;
