@@ -82,7 +82,7 @@ export default function AtelierApp({ authUser, user }) {
   const contentRef = useRef(null);
   // 投稿の詳細画面と、投稿者のプロフィール画面（重ねて開ける）
   const { openPostId, openProfileUid, hasOpenView, justOpened, openPost, openProfile, closeView, closeAll } =
-    usePostDetail(contentRef);
+    usePostDetail(contentRef, setTab);
 
   const isOpen = Boolean(atelier?.isOpen);
   // アーティスト本人は、見ている時点でオンライン
@@ -381,9 +381,10 @@ export default function AtelierApp({ authUser, user }) {
               role={role}
               notices={hasAtelier ? feed : []}
               ranking={hasAtelier ? ranking : []}
+              // 投稿の詳細はホームに出す。閉じるとお知らせに戻る
               onOpenPost={(postId) => {
                 setTab('home');
-                openPost(postId);
+                openPost(postId, 'notification');
               }}
               onOpenProfile={openProfile}
             />
@@ -449,10 +450,10 @@ export default function AtelierApp({ authUser, user }) {
             onLoadMorePosts={loadMorePosts}
             onBack={closeView}
             onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
-            // 投稿の詳細はホームに出すので、通知や設定から開いたプロフィールでもホームに切り替える
+            // 投稿の詳細はホームに出すので、通知や設定から開いたプロフィールでもホームに切り替える（閉じると元のタブに戻る）
             onOpenPost={(postId) => {
               setTab('home');
-              openPost(postId);
+              openPost(postId, tab === 'home' ? null : tab);
             }}
           />
         )}
