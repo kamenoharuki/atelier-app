@@ -235,12 +235,15 @@ export async function createPost(atelierId, uid, user, text, options = {}) {
   if (!commentsOpen) post.commentsOpen = false;
 
   const batch = writeBatch(db);
-  batch.set(newDocIn(atelierId, 'posts'), post);
+  const postRef = newDocIn(atelierId, 'posts');
+  batch.set(postRef, post);
   const summary = text || (image ? (decodeGoal ? '解読モードの画像' : '画像') : '音楽');
   if (text) batch.update(atelierRef(atelierId), { mood: text });
   batch.set(newDocIn(atelierId, 'updates'), {
     kind: 'mood',
     text: text ? `ひとことを投稿しました：「${text}」` : `${summary}を投稿しました`,
+    // お知らせを押すと、この投稿が開く
+    postId: postRef.id,
     createdAt: serverTimestamp(),
   });
   await batch.commit();

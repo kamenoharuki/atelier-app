@@ -460,9 +460,13 @@ service cloud.firestore {
       match /updates/{updateId} {
         allow read: if canView(atelierId);
         allow delete: if isArtistOf(atelierId);
+        // postId：投稿のお知らせが、どの投稿のことか（押すとその投稿が開く。同時に作る投稿であること）
         allow create: if isArtistOf(atelierId)
-          && request.resource.data.keys().hasOnly(['kind', 'text', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['kind', 'text', 'postId', 'createdAt'])
           && request.resource.data.kind in ['status', 'mood', 'item', 'done']
+          && (!('postId' in request.resource.data)
+            || (request.resource.data.postId is string
+              && existsAfter(/databases/$(database)/documents/ateliers/$(atelierId)/posts/$(request.resource.data.postId))))
           && shortText(request.resource.data.text, 200)
           && isNow(request.resource.data.createdAt);
       }

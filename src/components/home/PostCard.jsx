@@ -2,6 +2,7 @@
 //   アバター・名前・@ユーザーネーム・日時・本文・画像（解読モード）・音楽・リアクション
 //   タイムラインでは、投稿を押すと詳細画面が開く（リアクションなどのボタンを押したときは開かない）
 //   アイコンを押すと、投稿者のプロフィール画面が開く（onOpenProfile を渡したときだけ）
+//   concealed: 期限が過ぎた投稿をファンが見るとき。中身（本文・画像・音楽・リアクション）を出さず「期限が過ぎた投稿です」と出す
 import { DEFAULT_AVATAR } from '../../constants';
 import { formatRelative } from '../../utils/time';
 import Avatar from '../common/Avatar';
@@ -32,7 +33,28 @@ export default function PostCard({
   onReact,
   onOpen,
   onOpenProfile,
+  concealed = false,
 }) {
+  if (concealed) {
+    return (
+      <article className="post is-concealed" aria-label="期限が過ぎた投稿">
+        <Avatar avatar={avatar ?? DEFAULT_AVATAR} size={40} />
+        <div className="post__body">
+          <div className="post__meta">
+            <span className="post__name">{post.name}</span>
+            {post.role === 'artist' && <span className="post__badge">アーティスト</span>}
+            <time className="post__time" dateTime={post.createdAt.toISOString()}>
+              {formatFull(post.createdAt)}
+            </time>
+          </div>
+          <p className="post__concealed">
+            期限が過ぎた投稿です
+            {post.isArchive && <small>ガチャで出てくるかもしれません</small>}
+          </p>
+        </div>
+      </article>
+    );
+  }
   // 投稿のどこを押しても詳細が開くようにする（ボタン・リンク・入力欄・プレイヤーは除く）
   const open = (e) => {
     if (detail || e.target.closest('button, a, input, iframe')) return;

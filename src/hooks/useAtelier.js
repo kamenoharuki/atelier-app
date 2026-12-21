@@ -1,12 +1,11 @@
 // プロフィールとアトリエのデータをリアルタイムで購読する
 import { useState } from 'react';
-import { collection, doc, limit, orderBy, query, Timestamp, where } from 'firebase/firestore';
+import { collection, doc, limit, orderBy, query, where } from 'firebase/firestore';
 import { COMMENT_LIMIT_DEFAULT, DEFAULT_AVATAR, POST_LIFETIME_DAYS } from '../constants';
 import { db } from '../firebase/config';
 import { toDate, useDocSnapshot, useQuerySnapshot } from './useSnapshot';
 
 const NOTICE_LIMIT = 50;
-const POST_LIMIT = 100;
 const POST_PAGE = 50; // アーティストが「さらに読み込む」を押すたびに増やす件数
 const COMMENT_LIMIT = 300;
 const GACHA_POOL_LIMIT = 300; // ガチャに入る投稿として読み込む最大件数
@@ -21,12 +20,21 @@ const mapUser = (data) => ({
   lastSeenAt: toDate(data.lastSeenAt),
 });
 
+// 投稿1件をリアルタイムで読む（読み込み済みの一覧に無い投稿を、お知らせなどから開いたとき）
+export function usePost(atelierId, postId) {
+  return useDocSnapshot(
+    atelierId && postId ? `${atelierId}/post/${postId}` : null,
+    () => doc(db, 'ateliers', atelierId, 'posts', postId),
+    (data) => mapPost(postId, data),
+  );
+}
+
 export function useUserDoc(uid) {
   return useDocSnapshot(uid, () => doc(db, 'users', uid), mapUser);
 }
 
 // 投稿1件のデータを、画面で使う形にする（タイムラインとガチャで共通）
-function mapPost(id, data) {
+export function mapPost(id, data) {
   const createdAt = toDate(data.createdAt) ?? new Date();
   return {
     id,
@@ -83,23 +91,14 @@ export function useAtelier(atelierId, role, uid) {
     }),
   );
 
-  // タイムラインの投稿
-  //   ファン      : 作成から7日以内の投稿だけ（期限切れの投稿はデータとしては残る）
-  //   アーティスト: 期限切れも含めた過去の投稿すべて。新しい順に POST_PAGE 件ずつ読み込む
-  const isArtist = role === 'artist';
+  // 投稿（新しい順に POST_PAGE 件ずつ読み込む。「さらに読み込む」で増やす）
+  //   ファン      : タイムラインには作成から7日以内の投稿だけを出す。プロフィールの投稿一覧には、期限が過ぎた投稿も
+  //                 「期限が過ぎた投稿です」として並べる
+  //   アーティスト: 期限切れも含めた過去の投稿すべて
   const [postLimit, setPostLimit] = useState(POST_PAGE);
   const posts = useQuerySnapshot(
-    atelierId ? `${atelierId}/posts/${isArtist ? postLimit : 'recent'}` : null,
-    () => {
-      const ref = collection(db, 'ateliers', atelierId, 'posts');
-      if (isArtist) return query(ref, orderBy('createdAt', 'desc'), limit(postLimit));
-      return query(
-        ref,
-        where('createdAt', '>', Timestamp.fromMillis(Date.now() - POST_LIFETIME_DAYS * 24 * 60 * 60 * 1000)),
-        orderBy('createdAt', 'desc'),
-        limit(POST_LIMIT),
-      );
-    },
+    atelierId ? `${atelierId}/posts/${postLimit}` : null,
+    () => query(collection(db, 'ateliers', atelierId, 'posts'), orderBy('createdAt', 'desc'), limit(postLimit)),
     mapPost,
     atelierId ? `${atelierId}/posts` : null,
   );
@@ -121,7 +120,13 @@ export function useAtelier(atelierId, role, uid) {
   const updates = useQuerySnapshot(
     atelierId && role === 'fan' ? `${atelierId}/updates` : null,
     () => query(collection(db, 'ateliers', atelierId, 'updates'), orderBy('createdAt', 'desc'), limit(NOTICE_LIMIT)),
-    (id, data) => ({ id, kind: data.kind, text: data.text ?? '', createdAt: toDate(data.createdAt) ?? new Date() }),
+    (id, data) => ({
+      id,
+      kind: data.kind,
+      text: data.text ?? '',
+      postId: data.postId ?? null,
+      createdAt: toDate(data.createdAt) ?? new Date(),
+    }),
   );
 
   // コメント（アーティストへの手紙）。アーティストは全員分、ファンは自分が書いた分だけ読める
@@ -204,9 +209,9 @@ export function useAtelier(atelierId, role, uid) {
     items: items.data,
     members: members.data,
     posts: posts.data,
-    // アーティストだけ：さらに古い投稿があるかもしれない（読み込んだ件数が上限に達している）
-    hasMorePosts: isArtist && posts.data.length >= postLimit,
-    morePostsLoading: isArtist && posts.loading && posts.data.length > 0,
+    // さらに古い投稿があるかもしれない（読み込んだ件数が上限に達している）
+    hasMorePosts: posts.data.length >= postLimit,
+    morePostsLoading: posts.loading && posts.data.length > 0,
     loadMorePosts: () => setPostLimit((n) => n + POST_PAGE),
     notices: notices.data,
     updates: updates.data,

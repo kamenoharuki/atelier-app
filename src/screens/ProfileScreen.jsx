@@ -1,7 +1,9 @@
 // プロフィール画面（アイコンなどを押すと、ヘッダーと下のタブも隠した全画面の別ページで開く）
 //   共通      : アイコン・名前・@ユーザーネーム・アーティストの印・自己紹介文
-//   アーティスト: その人の投稿の一覧（ファンに見えるのは、タイムラインと同じく作成から7日以内の投稿だけ）
+//   アーティスト: その人の投稿の一覧（過去の分まで。ファンには、期限が過ぎた投稿は「期限が過ぎた投稿です」と出す）
+//                 ファンは「すべて / リアクションした投稿」で絞り込める
 //   ファン      : アーティストが見たときだけ、応援ランキングの順位と、そのファンが送ったコメントの一覧（投稿は出さない）
+import { useState } from 'react';
 import { DEFAULT_AVATAR } from '../constants';
 import Avatar from '../components/common/Avatar';
 import { ArrowLeftIcon } from '../components/common/icons';
@@ -25,13 +27,21 @@ export default function ProfileScreen({
   ranking,
   comments,
   mutedUids,
+  hasMorePosts,
+  morePostsLoading,
+  onLoadMorePosts,
   onBack,
   onReact,
   onOpenPost,
 }) {
   const { data: profile } = useUserDoc(profileUid);
   const now = Date.now();
-  const theirPosts = posts.filter((post) => post.uid === profileUid && (isArtist || post.expiresAt.getTime() > now));
+  // 投稿の絞り込み（ファンのみ）：'all' すべて / 'reacted' 自分がリアクションした投稿
+  const [postFilter, setPostFilter] = useState('all');
+  const theirPosts = posts.filter((post) => post.uid === profileUid);
+  const reacted = (post) => (post.reactions[myUid] ?? []).length > 0;
+  const shownPosts = !isArtist && postFilter === 'reacted' ? theirPosts.filter(reacted) : theirPosts;
+  const isExpired = (post) => post.expiresAt.getTime() <= now;
   const theirComments = comments
     .filter((comment) => comment.uid === profileUid)
     .sort((a, b) => b.createdAt - a.createdAt);
@@ -138,21 +148,44 @@ export default function ProfileScreen({
           <section aria-label={`${name}さんの投稿`}>
             <h3 className="profile-screen__section">
               投稿
-              <span className="profile-screen__count">{theirPosts.length}件</span>
-              {!isArtist && <span className="profile-screen__hint">（直近7日間）</span>}
+              <span className="profile-screen__count">{shownPosts.length}件</span>
             </h3>
-            {theirPosts.length === 0 ? (
-              <p className="profile-screen__empty">表示できる投稿はありません</p>
+            {!isArtist && (
+              <div className="profile-screen__filter" role="tablist" aria-label="投稿の絞り込み">
+                {[
+                  ['all', 'すべて'],
+                  ['reacted', 'リアクションした投稿'],
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={postFilter === key}
+                    className={`profile-screen__chip ${postFilter === key ? 'is-active' : ''}`}
+                    onClick={() => setPostFilter(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {shownPosts.length === 0 ? (
+              <p className="profile-screen__empty">
+                {postFilter === 'reacted' && !isArtist
+                  ? 'まだリアクションした投稿はありません'
+                  : '表示できる投稿はありません'}
+              </p>
             ) : (
               <ol className="profile-screen__list">
-                {theirPosts.map((post) => (
+                {shownPosts.map((post) => (
                   <li key={post.id}>
                     <PostCard
                       post={post}
                       avatar={avatar}
                       handle={handle}
                       myUid={myUid}
-                      expired={isArtist && post.expiresAt.getTime() <= now}
+                      concealed={!isArtist && isExpired(post)}
+                      expired={isArtist && isExpired(post)}
                       commentCount={commentCounts[post.id] ?? 0}
                       onReact={(emoji, mine) => onReact(post.id, emoji, mine)}
                       onOpen={() => onOpenPost(post.id)}
@@ -160,6 +193,11 @@ export default function ProfileScreen({
                   </li>
                 ))}
               </ol>
+            )}
+            {hasMorePosts && (
+              <button type="button" className="post-feed__more" onClick={onLoadMorePosts} disabled={morePostsLoading}>
+                {morePostsLoading ? '読み込み中…' : 'さらに過去の投稿を読み込む'}
+              </button>
             )}
           </section>
         )}

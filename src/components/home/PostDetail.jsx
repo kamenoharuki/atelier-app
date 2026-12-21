@@ -2,6 +2,7 @@
 //   コメントを送れるのは、アーティストの投稿に対するファンだけ（アーティストへの手紙）
 //   右上のゴミ箱ボタンで投稿を削除できる（投稿した本人と、アーティスト）
 //   アーティストは自分の投稿で、コメントの受付をチェックマークで切り替えられる
+//   UnavailablePost: お知らせなどから開いた投稿が、期限切れ（ファン）や削除済みで見られないときの画面
 import { useState } from 'react';
 import { ArrowLeftIcon, TrashIcon } from '../common/icons';
 import { CommentBox, CommentList } from './Comments';
@@ -119,6 +120,30 @@ export default function PostDetail({
       {acceptsComments && !isArtist && (
         <CommentBox status={{ ...commentStatus, closed: commentsClosed }} onComment={onComment} />
       )}
+    </div>
+  );
+}
+
+// kind: 'expired' 期限が過ぎた投稿（ファン） / 'missing' 削除された投稿
+export function UnavailablePost({ kind, onBack }) {
+  return (
+    <div className="post-detail">
+      <div className="post-detail__bar">
+        <button type="button" className="icon-btn" onClick={onBack} aria-label="前の画面に戻る" title="戻る">
+          <ArrowLeftIcon size={20} />
+        </button>
+        <h2 className="post-detail__title">投稿</h2>
+      </div>
+      <div className="post-detail__scroll">
+        <p className="post-detail__unavailable" role="status">
+          {kind === 'expired' ? '期限が過ぎた投稿です' : 'この投稿は削除されました'}
+          <small>
+            {kind === 'expired'
+              ? '投稿は7日でタイムラインから消えます。アーカイブに入った投稿は、ガチャで出てくることがあります'
+              : 'アーティストが投稿を削除したため、表示できません'}
+          </small>
+        </p>
+      </div>
     </div>
   );
 }

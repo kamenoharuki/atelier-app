@@ -13,7 +13,7 @@ import NotificationScreen from './screens/NotificationScreen';
 import ProfileScreen from './screens/ProfileScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import { COMMENT_LIMIT_DEFAULT } from './constants';
-import { useAtelier } from './hooks/useAtelier';
+import { useAtelier, usePost } from './hooks/useAtelier';
 import { usePostDetail } from './hooks/usePostDetail';
 import { usePresence } from './hooks/usePresence';
 import { useToasts } from './hooks/useToasts';
@@ -104,8 +104,21 @@ export default function AtelierApp({ authUser, user }) {
   const hasAtelier = Boolean(atelierId) && !denied;
 
   // 詳細画面で開いている投稿（期限切れなどで見つからなければタイムラインに戻る）
-  const openedPost = openPostId ? (posts.find((p) => p.id === openPostId) ?? null) : null;
-  const detailOpen = tab === 'home' && hasAtelier && !loading && Boolean(openedPost);
+  //   読み込み済みの一覧に無い投稿（古い投稿・お知らせから開いた投稿）は、1件だけ読みに行く
+  const loadedPost = openPostId ? (posts.find((p) => p.id === openPostId) ?? null) : null;
+  const fetchedPost = usePost(atelierId, openPostId && !loadedPost ? openPostId : null);
+  const openedPost = loadedPost ?? fetchedPost.data ?? null;
+  // 開けない投稿：'missing' 削除された / 'expired' 期限が過ぎた（ファンには中身を見せない）
+  const unavailablePost = !openPostId
+    ? null
+    : !openedPost
+      ? fetchedPost.loading
+        ? null
+        : 'missing'
+      : role === 'fan' && openedPost.expiresAt.getTime() <= Date.now()
+        ? 'expired'
+        : null;
+  const detailOpen = tab === 'home' && hasAtelier && !loading && Boolean(openedPost || unavailablePost);
   // プロフィールは、どのタブからでも開ける（ホームの投稿、通知のランキング、設定のミュート中のファン）
   const profileOpen = hasAtelier && !loading && Boolean(openProfileUid);
 
@@ -140,7 +153,18 @@ export default function AtelierApp({ authUser, user }) {
   // アーティストにはファンからの反応（ギフト・投稿・参加・コメント）、ファンにはアーティストの更新を通知する
   const feed = useMemo(() => {
     if (role !== 'artist') {
-      return updates.map((u) => ({ id: u.id, text: `${artistName}さんが${u.text}`, createdAt: u.createdAt }));
+      // 投稿のお知らせは、押すとその投稿が開く（以前のお知らせには投稿の情報が無いので、本文が同じ投稿を探す）
+      const postIdOf = (u) => {
+        if (u.postId) return u.postId;
+        const quoted = u.kind === 'mood' && u.text.match(/^ひとことを投稿しました：「([\s\S]*)」$/);
+        return quoted ? (posts.find((p) => p.role === 'artist' && p.text === quoted[1])?.id ?? null) : null;
+      };
+      return updates.map((u) => ({
+        id: u.id,
+        text: `${artistName}さんが${u.text}`,
+        createdAt: u.createdAt,
+        postId: postIdOf(u),
+      }));
     }
     // コメント（アーティストへの手紙）は通知用のデータを別に作らず、届いたコメントをそのままお知らせに混ぜる
     const postTexts = Object.fromEntries(posts.map((p) => [p.id, p.text]));
@@ -197,6 +221,7 @@ export default function AtelierApp({ authUser, user }) {
   const loadKey = useCallback(() => api.fetchMyKey(uid), [uid]);
 
   const logout = async () => {
+    if (!window.confirm('ログアウトしますか？')) return;
     setProfileFocus(null);
     // ログアウト後は書き込めないので、先にオフラインを記録する
     if (role === 'artist') await api.updatePresence(uid, false).catch(() => undefined);
@@ -249,8 +274,11 @@ export default function AtelierApp({ authUser, user }) {
         comments={visibleComments}
         reportedCommentIds={reportedCommentIds}
         commentStatus={commentStatus}
-        openPost={detailOpen ? openedPost : null}
-        hasMorePosts={hasMorePosts}
+        openPost={detailOpen && !unavailablePost ? openedPost : null}
+        unavailablePost={detailOpen ? unavailablePost : null}
+        artistUid={atelierId}
+        // タイムラインの「さらに読み込む」はアーティストだけ（ファンの過去の投稿は、プロフィールの一覧で見る）
+        hasMorePosts={role === 'artist' && hasMorePosts}
         morePostsLoading={morePostsLoading}
         onLoadMorePosts={loadMorePosts}
         onOpenPost={openPost}
@@ -416,6 +444,9 @@ export default function AtelierApp({ authUser, user }) {
             ranking={ranking}
             comments={comments}
             mutedUids={mutes.map((m) => m.id)}
+            hasMorePosts={hasMorePosts}
+            morePostsLoading={morePostsLoading}
+            onLoadMorePosts={loadMorePosts}
             onBack={closeView}
             onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
             // 投稿の詳細はホームに出すので、通知や設定から開いたプロフィールでもホームに切り替える

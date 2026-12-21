@@ -2,8 +2,9 @@
 //   タイムライン（横幅いっぱい）→ TODO・悩みの一覧（ファンはギフトを贈れる）。見出しは付けずにそのまま並べる
 //   投稿を押すと、その投稿の詳細画面（コメントの一覧と入力欄つき）に切り替わる
 //   投稿のアイコンを押すと、投稿者のプロフィール画面が全画面で開く（AtelierApp で表示する ProfileScreen）
+//   ファンは、タイムラインの下のボタンから、アーティストの過去の投稿の一覧（プロフィール）を開ける
 //   ※ 投稿・TODOの追加は＋ボタン（AtelierApp で表示する ComposeButton）から行う。アーティストのみ（ファンは投稿できない）
-import PostDetail from '../components/home/PostDetail';
+import PostDetail, { UnavailablePost } from '../components/home/PostDetail';
 import PostFeed from '../components/home/PostFeed';
 import TaskCard from '../components/home/TaskCard';
 import './HomeScreen.css';
@@ -19,6 +20,8 @@ export default function HomeScreen({
   reportedCommentIds,
   commentStatus,
   openPost,
+  unavailablePost,
+  artistUid,
   hasMorePosts,
   morePostsLoading,
   onLoadMorePosts,
@@ -42,6 +45,8 @@ export default function HomeScreen({
 
   const commentCounts = {};
   Object.entries(commentsByPost).forEach(([postId, list]) => (commentCounts[postId] = list.length));
+
+  if (unavailablePost) return <UnavailablePost kind={unavailablePost} onBack={onClosePost} />;
 
   if (openPost) {
     return (
@@ -84,6 +89,12 @@ export default function HomeScreen({
         onOpenPost={onOpenPost}
         onOpenProfile={onOpenProfile}
       />
+      {/* ファンのタイムラインは7日分だけなので、過去の投稿はアーティストのプロフィールの一覧で見る */}
+      {!isArtist && artistUid && (
+        <button type="button" className="post-feed__more" onClick={() => onOpenProfile(artistUid)}>
+          アーティストの過去の投稿・リアクションした投稿を見る
+        </button>
+      )}
 
       <div className="home-screen__tasks">
         {items.length === 0 && (

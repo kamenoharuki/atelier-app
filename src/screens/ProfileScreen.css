@@ -195,3 +195,34 @@
 .profile-comment__post {
   color: var(--color-primary);
 }
+
+/* 投稿の絞り込み（すべて / リアクションした投稿） */
+.profile-screen__filter {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px 12px;
+}
+
+.profile-screen__chip {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.profile-screen__chip.is-active {
+  border-color: var(--color-primary-fill);
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary);
+}
+
+.profile-screen__chip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
