@@ -145,6 +145,24 @@
   padding: var(--space-md) var(--space-sm);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+/* 押して一覧に出している方 */
+.gacha-stats__item.is-active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.gacha-stats__item:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .gacha-stats__number {
@@ -168,4 +186,13 @@
     margin-left: 16px;
     margin-right: 16px;
   }
+}
+
+/* これから入る投稿の「あと〇日でガチャに入ります」 */
+.gacha-collection__until {
+  margin: 0;
+  padding: 10px 20px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
 }

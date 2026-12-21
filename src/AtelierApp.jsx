@@ -354,6 +354,11 @@ export default function AtelierApp({ authUser, user }) {
         }
         onNotify={push}
         onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
+        // 投稿の詳細はホームに出す。閉じるとガチャに戻る
+        onOpenPost={(postId) => {
+          setTab('home');
+          openPost(postId, 'gacha');
+        }}
       />
     );
   };
