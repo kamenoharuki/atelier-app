@@ -40,9 +40,6 @@ const commentNoticeText = (comment, postText) => {
   return `${comment.name}さんから${about}コメント：「${comment.text}」`;
 };
 
-// お知らせに並べる最大件数
-const FEED_LIMIT = 100;
-
 export default function AtelierApp({ authUser, user }) {
   const uid = authUser.uid;
   const role = user.role;
@@ -76,6 +73,8 @@ export default function AtelierApp({ authUser, user }) {
   const [tab, setTab] = useState('home');
   // コメントのお知らせから開いたとき、詳細画面でそのコメントまでスクロールして目立たせる：{ postId, commentId }
   const [focusComment, setFocusComment] = useState(null);
+  // お知らせの絞り込み（アーティストのみ。'all' / 'comment' / 'join' / 'other'）
+  const [noticeFilter, setNoticeFilter] = useState('all');
   // プロフィール編集を開いているか（開くときに、最初に入力する欄 'name' / 'handle' を入れる）
   const [profileFocus, setProfileFocus] = useState(null);
   const { toasts, push, dismiss } = useToasts();
@@ -181,12 +180,21 @@ export default function AtelierApp({ authUser, user }) {
       createdAt: c.createdAt,
       postId: c.postId,
       commentId: c.id,
+      kind: 'comment',
     }));
     // 以前のギフトのお知らせ（今はギフトの機能が無い）は出さない
     const shown = notices.filter((n) => n.kind !== 'gift');
-    return [...shown.map((n) => ({ id: n.id, text: artistNoticeText(n), createdAt: n.createdAt })), ...commentNotices]
-      .sort((a, b) => b.createdAt - a.createdAt)
-      .slice(0, FEED_LIMIT);
+    //   kind: お知らせ画面の絞り込み用（'comment' コメント / 'join' 参加 / 'other' 以前の仕様のお知らせ）
+    //   件数は、お知らせ画面（NotificationScreen）で絞り込んだあとに上限までにする
+    return [
+      ...shown.map((n) => ({
+        id: n.id,
+        text: artistNoticeText(n),
+        createdAt: n.createdAt,
+        kind: n.kind === 'join' ? 'join' : 'other',
+      })),
+      ...commentNotices,
+    ].sort((a, b) => b.createdAt - a.createdAt);
   }, [role, notices, updates, visibleComments, posts, artistName]);
 
   // 画面を開いた後に届いた通知をトーストで知らせる
@@ -424,6 +432,8 @@ export default function AtelierApp({ authUser, user }) {
               role={role}
               notices={hasAtelier ? feed : []}
               ranking={hasAtelier ? ranking : []}
+              filter={noticeFilter}
+              onFilterChange={setNoticeFilter}
               // 投稿の詳細はホームに出す。閉じるとお知らせに戻る
               onOpenPost={(postId, commentId) => {
                 setFocusComment(commentId ? { postId, commentId } : null);

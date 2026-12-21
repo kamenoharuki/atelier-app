@@ -3,12 +3,46 @@
 //   投稿に関するお知らせ（アーティスト：コメント / ファン：投稿しました）は、押すとその投稿の詳細画面が開く
 //   コメントのお知らせは、詳細画面でそのコメントまでスクロールして目立たせる
 //   ランキングのファン（アーティストのみ）は、押すとそのファンのプロフィールが開く
+//   アーティストは、お知らせを種類（すべて / コメント / 参加）で絞り込める
 import { useState } from 'react';
 import { formatRelative } from '../utils/time';
 import './NotificationScreen.css';
 
-export default function NotificationScreen({ role, notices, ranking, onOpenPost, onOpenProfile }) {
+// お知らせに出す最大件数（絞り込んだあとの件数）
+const FEED_LIMIT = 100;
+
+// アーティストのお知らせの絞り込み（'other' は以前の仕様のお知らせ。あるときだけ出す）
+const NOTICE_FILTERS = [
+  ['all', 'すべて'],
+  ['comment', 'コメント'],
+  ['join', '参加'],
+  ['other', 'その他'],
+];
+
+// filter / onFilterChange: 絞り込み（投稿を開いて戻ってきても残るように、AtelierApp で覚えておく）
+export default function NotificationScreen({
+  role,
+  notices: allNotices,
+  ranking,
+  filter,
+  onFilterChange,
+  onOpenPost,
+  onOpenProfile,
+}) {
   const [subTab, setSubTab] = useState('お知らせ');
+  const isArtist = role === 'artist';
+  const countOf = (kind) => allNotices.filter((n) => n.kind === kind).length;
+  const filters = NOTICE_FILTERS.filter(([key]) => key !== 'other' || countOf('other') > 0);
+  const notices = (isArtist && filter !== 'all' ? allNotices.filter((n) => n.kind === filter) : allNotices).slice(
+    0,
+    FEED_LIMIT,
+  );
+  const emptyText = {
+    all: 'まだお知らせはありません。',
+    comment: 'まだコメントは届いていません。',
+    join: 'まだ参加したファンはいません。',
+    other: 'その他のお知らせはありません。',
+  };
 
   return (
     <div className="notification-screen">
@@ -27,6 +61,24 @@ export default function NotificationScreen({ role, notices, ranking, onOpenPost,
         ))}
       </div>
 
+      {isArtist && subTab === 'お知らせ' && (
+        <div className="notice-filter" role="tablist" aria-label="お知らせの種類">
+          {filters.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={filter === key}
+              className={`notice-filter__chip ${filter === key ? 'is-active' : ''}`}
+              onClick={() => onFilterChange(key)}
+            >
+              {label}
+              <span className="notice-filter__count">{key === 'all' ? allNotices.length : countOf(key)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {subTab === 'ランキング' && (
         <p className="notification-screen__caption">
           {role === 'artist'
@@ -38,7 +90,7 @@ export default function NotificationScreen({ role, notices, ranking, onOpenPost,
       <div className="notification-screen__list">
         {(subTab === 'お知らせ' ? notices : ranking).length === 0 && (
           <p className="notification-screen__caption">
-            {subTab === 'お知らせ' ? 'まだお知らせはありません。' : 'まだ応援してくれたファンはいません。'}
+            {subTab === 'お知らせ' ? emptyText[isArtist ? filter : 'all'] : 'まだ応援してくれたファンはいません。'}
           </p>
         )}
         {subTab === 'お知らせ'

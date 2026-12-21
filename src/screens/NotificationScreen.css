@@ -198,3 +198,51 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
+
+/* お知らせの種類の絞り込み（アーティストのみ）。横に収まらないときは横にスクロールできる */
+.notice-filter {
+  display: flex;
+  gap: 8px;
+  margin-top: var(--space-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.notice-filter::-webkit-scrollbar {
+  display: none;
+}
+
+.notice-filter__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.notice-filter__chip.is-active {
+  border-color: var(--color-primary-fill);
+  background: var(--color-primary-fill);
+  color: var(--color-on-primary);
+}
+
+.notice-filter__chip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.notice-filter__count {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
