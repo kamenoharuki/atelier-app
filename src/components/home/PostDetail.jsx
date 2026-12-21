@@ -24,6 +24,7 @@ export default function PostDetail({
   onComment,
   onMuteComment,
   onReportComment,
+  onReplyComment,
   onDelete,
   onToggleComments,
   onOpenProfile,
@@ -113,6 +114,8 @@ export default function PostDetail({
             reportedCommentIds={reportedCommentIds}
             onMute={onMuteComment}
             onReport={onReportComment}
+            onReply={onReplyComment}
+            replier={{ name: post.name, avatar: avatars[post.uid] }}
             onOpenProfile={onOpenProfile}
           />
         )}

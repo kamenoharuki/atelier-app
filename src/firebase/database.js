@@ -274,6 +274,14 @@ export async function addComment(atelierId, postId, uid, user, text, settings, p
   });
 }
 
+/* ===== コメントへの返信（アーティストのみ） ===== */
+
+// コメントに返信する（1件につき1つ。もう一度送ると書き直し）。text が空なら返信を消す
+export function replyToComment(atelierId, commentId, text) {
+  const ref = doc(db, 'ateliers', atelierId, 'comments', commentId);
+  return updateDoc(ref, { reply: text ? { text, createdAt: serverTimestamp() } : deleteField() });
+}
+
 /* ===== 悪質なコメントへの対応（アーティストのみ） ===== */
 
 // ファンをミュートする：そのファンのコメントがアーティストの画面に出なくなる（ファンには知らされない）

@@ -154,6 +154,12 @@ export default function ProfileScreen({
                           <time dateTime={comment.createdAt.toISOString()}>{formatRelative(comment.createdAt)}</time>
                         </div>
                         <p className="profile-comment__text">{comment.text}</p>
+                        {comment.reply && (
+                          <p className="profile-comment__reply">
+                            <span>あなたの返信</span>
+                            {comment.reply.text}
+                          </p>
+                        )}
                       </li>
                     );
                   })}

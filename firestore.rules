@@ -382,6 +382,15 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/ateliers/$(atelierId)/commentQuota/$(request.auth.uid)).data.day == todayJst()
           && commentId == request.auth.uid + '_' + string(todayJst()) + '_'
             + string(getAfter(/databases/$(database)/documents/ateliers/$(atelierId)/commentQuota/$(request.auth.uid)).data.count);
+        // アーティストの返信：コメント1件につき1つ（reply: { text, createdAt }）。書き直し・削除もできる
+        //   コメントは送ったファンとアーティストにしか読めないので、返信もそのファンにしか見えない
+        allow update: if isArtistOf(atelierId)
+          && onlyChanges(['reply'])
+          && (!('reply' in request.resource.data)
+            || (request.resource.data.reply is map
+              && request.resource.data.reply.keys().hasOnly(['text', 'createdAt'])
+              && shortText(request.resource.data.reply.text, 140)
+              && isNow(request.resource.data.reply.createdAt)));
       }
 
       // その日のコメント回数：本人だけが、1ずつ増やせる（日付が変わったら 1 から数え直す）。最大はアーティストが決めた回数

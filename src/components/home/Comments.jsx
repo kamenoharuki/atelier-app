@@ -3,6 +3,8 @@
 //   CommentBox : 画面の下のコメント入力欄（ファンのみ・1日の回数はアーティストが決める。今日あと何回送れるかも表示）
 //                アーティストが受付を休止中（または 0回）なら、入力欄の代わりに案内を出す
 //                送る前に NGワード・URL・連投のチェックがある（引っかかるとエラーが出て、書いた文は残る）
+//   返信       : アーティストは、コメント1件につき1つ返信できる（DM のように何度もやり取りはしない）。書き直し・削除もできる
+//                返信は、そのコメントを送ったファンにだけ見える
 import { useEffect, useRef, useState } from 'react';
 import { COMMENT_MAX, DEFAULT_AVATAR } from '../../constants';
 import { formatRelative } from '../../utils/time';
@@ -20,8 +22,13 @@ export function CommentList({
   reportedCommentIds = [],
   onMute,
   onReport,
+  onReply,
+  replier,
   onOpenProfile,
 }) {
+  // replier: 返信する人（投稿したアーティスト）の { name, avatar }
+  // 返信を書いているコメント
+  const [replyingId, setReplyingId] = useState(null);
   // 操作メニューを開いているコメント
   const [menuId, setMenuId] = useState(null);
 
@@ -101,6 +108,33 @@ export function CommentList({
                   </time>
                 </div>
                 <p className="comment__text">{comment.text}</p>
+                {comment.reply && replyingId !== comment.id && (
+                  <Reply
+                    reply={comment.reply}
+                    replier={replier}
+                    canEdit={isArtist && Boolean(onReply)}
+                    onEdit={() => setReplyingId(comment.id)}
+                    onDelete={() => {
+                      if (window.confirm('この返信を削除しますか？')) onReply(comment, '');
+                    }}
+                  />
+                )}
+                {isArtist && onReply && replyingId === comment.id && (
+                  <ReplyForm
+                    initial={comment.reply?.text ?? ''}
+                    name={comment.name}
+                    onCancel={() => setReplyingId(null)}
+                    onSend={async (text) => {
+                      await onReply(comment, text);
+                      setReplyingId(null);
+                    }}
+                  />
+                )}
+                {isArtist && onReply && !comment.reply && replyingId !== comment.id && (
+                  <button type="button" className="comment__reply-button" onClick={() => setReplyingId(comment.id)}>
+                    返信する
+                  </button>
+                )}
                 {isArtist && menuId === comment.id && (
                   <div className="comment__menu">
                     <button type="button" className="comment__menu-item" onClick={() => mute(comment)}>
@@ -137,6 +171,77 @@ export function CommentList({
         </ul>
       )}
     </section>
+  );
+}
+
+// アーティストの返信（コメントの下に、少し下げて出す）
+function Reply({ reply, replier, canEdit, onEdit, onDelete }) {
+  return (
+    <div className="comment-reply">
+      <Avatar avatar={replier?.avatar ?? DEFAULT_AVATAR} size={24} />
+      <div className="comment-reply__body">
+        <div className="comment__meta">
+          <span className="comment__name">{replier?.name ?? 'アーティスト'}</span>
+          <span className="comment-reply__label">返信</span>
+          <time className="comment__time" dateTime={reply.createdAt.toISOString()}>
+            {formatRelative(reply.createdAt)}
+          </time>
+        </div>
+        <p className="comment__text">{reply.text}</p>
+        {canEdit && (
+          <div className="comment-reply__actions">
+            <button type="button" className="profile-link" onClick={onEdit}>
+              書き直す
+            </button>
+            <button type="button" className="profile-link comment-reply__delete" onClick={onDelete}>
+              削除
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// 返信を書く欄（アーティストのみ）
+function ReplyForm({ initial, name, onCancel, onSend }) {
+  const [draft, setDraft] = useState(initial);
+  const [sending, setSending] = useState(false);
+  const text = draft.trim();
+  const send = async (e) => {
+    e.preventDefault();
+    if (!text || sending) return;
+    setSending(true);
+    try {
+      await onSend(text);
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <form className="comment-reply-form" onSubmit={send}>
+      <textarea
+        className="input comment-reply-form__input"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        maxLength={COMMENT_MAX}
+        rows={2}
+        placeholder={`${name}さんへの返信（${name}さんにだけ見えます）`}
+        aria-label={`${name}さんへの返信`}
+        autoFocus
+      />
+      <div className="comment-reply-form__actions">
+        <span className="comment-reply-form__count">
+          {text.length}/{COMMENT_MAX}
+        </span>
+        <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={sending}>
+          やめる
+        </button>
+        <button type="submit" className="btn btn--primary" disabled={!text || sending}>
+          {sending ? '送信中…' : initial ? '書き直す' : '返信する'}
+        </button>
+      </div>
+    </form>
   );
 }
 

@@ -165,12 +165,25 @@ export default function AtelierApp({ authUser, user }) {
         const quoted = u.kind === 'mood' && u.text.match(/^ひとことを投稿しました：「([\s\S]*)」$/);
         return quoted ? (posts.find((p) => p.role === 'artist' && p.text === quoted[1])?.id ?? null) : null;
       };
-      return updates.map((u) => ({
-        id: u.id,
-        text: `${artistName}さんが${u.text}`,
-        createdAt: u.createdAt,
-        postId: postIdOf(u),
-      }));
+      // アーティストが自分のコメントに返信したら、お知らせに出す（押すと、そのコメントのところが開く）
+      const replyNotices = comments
+        .filter((c) => c.reply)
+        .map((c) => ({
+          id: `reply-${c.id}`,
+          text: `${artistName}さんがあなたのコメントに返信しました：「${c.reply.text}」`,
+          createdAt: c.reply.createdAt,
+          postId: c.postId,
+          commentId: c.id,
+        }));
+      return [
+        ...updates.map((u) => ({
+          id: u.id,
+          text: `${artistName}さんが${u.text}`,
+          createdAt: u.createdAt,
+          postId: postIdOf(u),
+        })),
+        ...replyNotices,
+      ].sort((a, b) => b.createdAt - a.createdAt);
     }
     // コメント（アーティストへの手紙）は通知用のデータを別に作らず、届いたコメントをそのままお知らせに混ぜる
     const postTexts = Object.fromEntries(posts.map((p) => [p.id, p.text]));
@@ -195,7 +208,7 @@ export default function AtelierApp({ authUser, user }) {
       })),
       ...commentNotices,
     ].sort((a, b) => b.createdAt - a.createdAt);
-  }, [role, notices, updates, visibleComments, posts, artistName]);
+  }, [role, notices, updates, comments, visibleComments, posts, artistName]);
 
   // 画面を開いた後に届いた通知をトーストで知らせる
   const knownIds = useRef(null);
@@ -362,6 +375,15 @@ export default function AtelierApp({ authUser, user }) {
         onToggleComments={async (postId, open) => {
           if (await tryRun(api.setPostCommentsOpen(atelierId, postId, open))) {
             push(open ? 'この投稿のコメントの受付を再開しました' : 'この投稿のコメントの受付を止めました');
+          }
+        }}
+        onReplyComment={async (comment, text) => {
+          try {
+            await api.replyToComment(atelierId, comment.id, text);
+            push(text ? `${comment.name}さんに返信しました` : '返信を削除しました');
+          } catch (e) {
+            push(errorMessage(e), 'error');
+            throw e;
           }
         }}
         onMuteComment={async (comment) => {

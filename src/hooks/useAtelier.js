@@ -150,6 +150,8 @@ export function useAtelier(atelierId, role, uid) {
       postId: data.postId,
       text: data.text ?? '',
       createdAt: toDate(data.createdAt) ?? new Date(),
+      // アーティストの返信（無ければ null）
+      reply: data.reply?.text ? { text: data.reply.text, createdAt: toDate(data.reply.createdAt) ?? new Date() } : null,
     }),
   );
 

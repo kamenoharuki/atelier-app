@@ -21,6 +21,9 @@
 // TODO・悩み（ateliers/{id}/items）
 //   { id, tag: 'TODO' | '悩み', text, done }（以前の分には、今は使わない giftCount が残っている）
 //
+// コメント（ateliers/{id}/comments）  送ったファンとアーティストだけが読める
+//   { uid, name, role, postId, text, createdAt, reply: { text, createdAt }（アーティストの返信。1件につき1つ・無いこともある） }
+//
 // タイムラインの投稿（ateliers/{id}/posts）
 //   投稿できるのはアーティストだけ（以前のファンの投稿は残っている場合がある）
 //   ファンには、期限（7日）が過ぎた投稿は中身を出さず「期限が過ぎた投稿です」と表示する（期限後はガチャで引ける）
