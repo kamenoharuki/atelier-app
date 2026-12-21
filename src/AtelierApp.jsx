@@ -76,6 +76,8 @@ export default function AtelierApp({ authUser, user }) {
     missing,
   } = useAtelier(atelierId, role, uid);
   const [tab, setTab] = useState('home');
+  // コメントのお知らせから開いたとき、詳細画面でそのコメントまでスクロールして目立たせる：{ postId, commentId }
+  const [focusComment, setFocusComment] = useState(null);
   // プロフィール編集を開いているか（開くときに、最初に入力する欄 'name' / 'handle' を入れる）
   const [profileFocus, setProfileFocus] = useState(null);
   const { toasts, push, dismiss } = useToasts();
@@ -83,6 +85,13 @@ export default function AtelierApp({ authUser, user }) {
   // 投稿の詳細画面と、投稿者のプロフィール画面（重ねて開ける）
   const { openPostId, openProfileUid, hasOpenView, justOpened, openPost, openProfile, closeView, closeAll } =
     usePostDetail(contentRef, setTab);
+  // 投稿を閉じたら、目立たせるコメントも忘れる（あとでホームから開いたときは光らせない）
+  //   （前回開いていた投稿と比べて、閉じたと分かったときに消す）
+  const [lastOpenPostId, setLastOpenPostId] = useState(openPostId);
+  if (lastOpenPostId !== openPostId) {
+    setLastOpenPostId(openPostId);
+    if (!openPostId && focusComment) setFocusComment(null);
+  }
 
   const isOpen = Boolean(atelier?.isOpen);
   // アーティスト本人は、見ている時点でオンライン
@@ -173,6 +182,7 @@ export default function AtelierApp({ authUser, user }) {
       text: commentNoticeText(c, postTexts[c.postId]),
       createdAt: c.createdAt,
       postId: c.postId,
+      commentId: c.id,
     }));
     return [...notices.map((n) => ({ id: n.id, text: artistNoticeText(n), createdAt: n.createdAt })), ...commentNotices]
       .sort((a, b) => b.createdAt - a.createdAt)
@@ -218,6 +228,22 @@ export default function AtelierApp({ authUser, user }) {
     );
 
   const closeProfile = useCallback(() => setProfileFocus(null), []);
+  // 以前からのメンバーは、ランキングの回数をまだ持っていないので、今までの実際の回数を数えて入れる（1回だけ）
+  //   アーティストは全員分、ファンは自分の分
+  const fillingCounts = useRef(false);
+  const uncounted = members
+    .filter((m) => (role === 'artist' || m.id === uid) && (m.reactionCount === null || m.commentCount === null))
+    .map((m) => m.id)
+    .join(',');
+  useEffect(() => {
+    if (!atelierId || !uncounted || fillingCounts.current) return;
+    fillingCounts.current = true;
+    api
+      .fillActivityCounts(atelierId, uncounted.split(','), role === 'artist')
+      .catch(() => undefined)
+      .finally(() => (fillingCounts.current = false));
+  }, [atelierId, uncounted, role]);
+
   const loadKey = useCallback(() => api.fetchMyKey(uid), [uid]);
 
   const logout = async () => {
@@ -258,7 +284,22 @@ export default function AtelierApp({ authUser, user }) {
     return map;
   }, [members, atelierId, artist, uid, user.handle]);
 
-  const ranking = members.map((m) => ({ id: m.id, name: m.name, count: m.giftCount, isMe: m.id === uid }));
+  // 応援ランキング：今までに付けたリアクションと送ったコメントの合計が多い順（同じならギフトが多い順）
+  const ranking = members
+    .map((m) => ({
+      id: m.id,
+      name: m.name,
+      reactions: m.reactionCount ?? 0,
+      comments: m.commentCount ?? 0,
+      count: (m.reactionCount ?? 0) + (m.commentCount ?? 0),
+      gifts: m.giftCount,
+      isMe: m.id === uid,
+    }))
+    .sort((a, b) => b.count - a.count || b.gifts - a.gifts);
+  // 自分（ファン）のランキングの回数。まだ数えていなければ null（そのあいだはリアクションしても数えない）
+  const myMember = role === 'fan' ? members.find((m) => m.id === uid) : null;
+  const react = (postId, emoji, mine) =>
+    run(api.toggleReaction(atelierId, postId, uid, emoji, mine, myMember?.reactionCount ?? null));
 
   const renderHome = () => {
     if (!atelierId || !hasAtelier) return <NoAtelierScreen denied={denied} onJoin={join} />;
@@ -275,6 +316,7 @@ export default function AtelierApp({ authUser, user }) {
         reportedCommentIds={reportedCommentIds}
         commentStatus={commentStatus}
         openPost={detailOpen && !unavailablePost ? openedPost : null}
+        focusCommentId={focusComment && focusComment.postId === openPostId ? focusComment.commentId : null}
         unavailablePost={detailOpen ? unavailablePost : null}
         artistUid={atelierId}
         // タイムラインの「さらに読み込む」はアーティストだけ（ファンの過去の投稿は、プロフィールの一覧で見る）
@@ -284,7 +326,7 @@ export default function AtelierApp({ authUser, user }) {
         onOpenPost={openPost}
         onClosePost={closeView}
         onOpenProfile={openProfile}
-        onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
+        onReact={react}
         onComment={(postId, text) =>
           tryRun(
             api.addComment(
@@ -296,6 +338,7 @@ export default function AtelierApp({ authUser, user }) {
               {
                 commentsOpen: posts.find((p) => p.id === postId)?.commentsOpen ?? true,
                 commentLimit,
+                countComment: myMember?.commentCount != null,
               },
               comments.map((c) => c.text),
             ),
@@ -353,7 +396,7 @@ export default function AtelierApp({ authUser, user }) {
           })
         }
         onNotify={push}
-        onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
+        onReact={react}
         // 投稿の詳細はホームに出す。閉じるとガチャに戻る
         onOpenPost={(postId) => {
           setTab('home');
@@ -387,7 +430,8 @@ export default function AtelierApp({ authUser, user }) {
               notices={hasAtelier ? feed : []}
               ranking={hasAtelier ? ranking : []}
               // 投稿の詳細はホームに出す。閉じるとお知らせに戻る
-              onOpenPost={(postId) => {
+              onOpenPost={(postId, commentId) => {
+                setFocusComment(commentId ? { postId, commentId } : null);
                 setTab('home');
                 openPost(postId, 'notification');
               }}
@@ -454,7 +498,7 @@ export default function AtelierApp({ authUser, user }) {
             morePostsLoading={morePostsLoading}
             onLoadMorePosts={loadMorePosts}
             onBack={closeView}
-            onReact={(postId, emoji, mine) => run(api.toggleReaction(atelierId, postId, uid, emoji, mine))}
+            onReact={react}
             // 投稿の詳細はホームに出すので、通知や設定から開いたプロフィールでもホームに切り替える（閉じると元のタブに戻る）
             onOpenPost={(postId) => {
               setTab('home');

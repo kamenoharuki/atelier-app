@@ -1,5 +1,7 @@
-// 通知画面（お知らせ一覧と、ギフトの応援ランキング）
+// 通知画面（お知らせ一覧と、応援ランキング）
+//   応援ランキング：今までに付けたリアクションと送ったコメントの合計回数が多い順
 //   投稿に関するお知らせ（アーティスト：コメント / ファン：投稿しました）は、押すとその投稿の詳細画面が開く
+//   コメントのお知らせは、詳細画面でそのコメントまでスクロールして目立たせる
 //   ランキングのファン（アーティストのみ）は、押すとそのファンのプロフィールが開く
 import { useState } from 'react';
 import { formatRelative } from '../utils/time';
@@ -28,8 +30,8 @@ export default function NotificationScreen({ role, notices, ranking, onOpenPost,
       {subTab === 'ランキング' && (
         <p className="notification-screen__caption">
           {role === 'artist'
-            ? 'あなたを応援してくれているファンのランキングです。'
-            : 'このルームの応援ランキングです。'}
+            ? 'あなたを応援してくれているファンのランキングです（今までのリアクションとコメントの合計回数）。'
+            : 'このルームの応援ランキングです（今までのリアクションとコメントの合計回数）。'}
         </p>
       )}
 
@@ -55,7 +57,7 @@ export default function NotificationScreen({ role, notices, ranking, onOpenPost,
                   key={notice.id}
                   type="button"
                   className="notice-row notice-row--link glass"
-                  onClick={() => onOpenPost(notice.postId)}
+                  onClick={() => onOpenPost(notice.postId, notice.commentId)}
                 >
                   {body}
                 </button>

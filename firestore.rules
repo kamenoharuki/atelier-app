@@ -54,6 +54,23 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
 
+    // ランキングの回数（members の reactionCount / commentCount）の変え方
+    //   まだ無い（以前からのメンバー）：今までの実際の回数を数えて、0以上の整数で入れる
+    //   ある：本人が 1 ずつ増やす・減らす（リアクションを外したとき。0 より下にはしない）
+    function countStep(field) {
+      return request.resource.data.get(field, null) == resource.data.get(field, null)
+        || (!(field in resource.data) && request.resource.data[field] is int && request.resource.data[field] >= 0)
+        || (field in resource.data && request.resource.data[field] is int
+          && (request.resource.data[field] == resource.data[field] + 1
+            || (request.resource.data[field] == resource.data[field] - 1 && request.resource.data[field] >= 0)));
+    }
+
+    // まだ無い回数を、今までの実際の回数で入れる（アーティストが、全員分をまとめて数えるとき）
+    function countFill(field) {
+      return request.resource.data.get(field, null) == resource.data.get(field, null)
+        || (!(field in resource.data) && request.resource.data[field] is int && request.resource.data[field] >= 0);
+    }
+
     function validName(name) {
       return name is string && name.size() > 0 && name.size() <= 20;
     }
@@ -266,26 +283,35 @@ service cloud.firestore {
             && request.resource.data.giftCount == resource.data.giftCount + 1);
       }
 
+      // reactionCount / commentCount：今までに付けたリアクションと送ったコメントの数（応援ランキングはこの合計）
       match /members/{memberId} {
         allow read: if canView(atelierId);
         // 正しい鍵番号を知っているファンだけが参加できる
         allow create: if isSelf(memberId)
           && get(userPath(memberId)).data.role == 'fan'
-          && request.resource.data.keys().hasOnly(['key', 'name', 'avatar', 'handle', 'giftCount', 'joinedAt'])
+          && request.resource.data.keys().hasOnly(['key', 'name', 'avatar', 'handle', 'giftCount', 'reactionCount', 'commentCount', 'joinedAt'])
           && get(/databases/$(database)/documents/atelierKeys/$(request.resource.data.key)).data.artistUid == atelierId
           && validName(request.resource.data.name)
           && validAvatar(request.resource.data.avatar)
           && request.resource.data.get('handle', null) == getAfter(userPath(memberId)).data.get('handle', null)
           && request.resource.data.giftCount == 0
+          && request.resource.data.get('reactionCount', 0) == 0
+          && request.resource.data.get('commentCount', 0) == 0
           && isNow(request.resource.data.joinedAt);
         allow update: if isSelf(memberId)
-          && onlyChanges(['name', 'avatar', 'handle', 'giftCount'])
+          && onlyChanges(['name', 'avatar', 'handle', 'giftCount', 'reactionCount', 'commentCount'])
           && validName(request.resource.data.name)
           && validAvatar(request.resource.data.avatar)
           && (!('handle' in request.resource.data.diff(resource.data).affectedKeys())
             || request.resource.data.handle == getAfter(userPath(memberId)).data.get('handle', null))
           && (request.resource.data.giftCount == resource.data.giftCount
-            || request.resource.data.giftCount == resource.data.giftCount + 1);
+            || request.resource.data.giftCount == resource.data.giftCount + 1)
+          && countStep('reactionCount')
+          && countStep('commentCount');
+        allow update: if isArtistOf(atelierId)
+          && onlyChanges(['reactionCount', 'commentCount'])
+          && countFill('reactionCount')
+          && countFill('commentCount');
         allow delete: if isSelf(memberId) || isArtistOf(atelierId);
       }
 

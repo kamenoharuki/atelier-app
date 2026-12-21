@@ -2,6 +2,7 @@
 //   アバター・名前・@ユーザーネーム・日時・本文・画像（解読モード）・音楽・リアクション
 //   タイムラインでは、投稿を押すと詳細画面が開く（リアクションなどのボタンを押したときは開かない）
 //   アイコンを押すと、投稿者のプロフィール画面が開く（onOpenProfile を渡したときだけ）
+//   compact  : プロフィールの投稿一覧で使う。アイコン・名前・@ユーザーネームを省いて、日時だけ出す（同じ人の投稿が並ぶので）
 //   concealed: 期限が過ぎた投稿をファンが見るとき。中身（本文・画像・音楽・リアクション）を出さず「期限が過ぎた投稿です」と出す
 import { DEFAULT_AVATAR } from '../../constants';
 import { formatRelative } from '../../utils/time';
@@ -34,15 +35,16 @@ export default function PostCard({
   onOpen,
   onOpenProfile,
   concealed = false,
+  compact = false,
 }) {
   if (concealed) {
     return (
-      <article className="post is-concealed" aria-label="期限が過ぎた投稿">
-        <Avatar avatar={avatar ?? DEFAULT_AVATAR} size={40} />
+      <article className={`post is-concealed ${compact ? 'is-compact' : ''}`} aria-label="期限が過ぎた投稿">
+        {!compact && <Avatar avatar={avatar ?? DEFAULT_AVATAR} size={40} />}
         <div className="post__body">
           <div className="post__meta">
-            <span className="post__name">{post.name}</span>
-            {post.role === 'artist' && <span className="post__badge">アーティスト</span>}
+            {!compact && <span className="post__name">{post.name}</span>}
+            {!compact && post.role === 'artist' && <span className="post__badge">アーティスト</span>}
             <time className="post__time" dateTime={post.createdAt.toISOString()}>
               {formatFull(post.createdAt)}
             </time>
@@ -70,13 +72,13 @@ export default function PostCard({
 
   return (
     <article
-      className={`post ${post.role === 'artist' ? 'is-artist' : ''} ${detail ? 'is-detail' : 'is-link'}`}
+      className={`post ${post.role === 'artist' ? 'is-artist' : ''} ${detail ? 'is-detail' : 'is-link'} ${compact ? 'is-compact' : ''}`}
       onClick={open}
       onKeyDown={openByKey}
       tabIndex={detail ? undefined : 0}
       aria-label={detail ? undefined : `${post.name}の投稿の詳細を開く`}
     >
-      {onOpenProfile ? (
+      {compact ? null : onOpenProfile ? (
         <button
           type="button"
           className="post__avatar"
@@ -90,13 +92,17 @@ export default function PostCard({
       )}
       <div className="post__body">
         <div className="post__meta">
-          <span className="post__name">{post.name}</span>
-          {post.role === 'artist' && <span className="post__badge">アーティスト</span>}
-          {/* @ユーザーネーム（未設定の人は uid の先頭8文字） */}
-          <span className="post__id">@{handle ?? post.uid.slice(0, 8)}</span>
+          {!compact && (
+            <>
+              <span className="post__name">{post.name}</span>
+              {post.role === 'artist' && <span className="post__badge">アーティスト</span>}
+              {/* @ユーザーネーム（未設定の人は uid の先頭8文字） */}
+              <span className="post__id">@{handle ?? post.uid.slice(0, 8)}</span>
+            </>
+          )}
           {!detail && (
             <time className="post__time" dateTime={post.createdAt.toISOString()}>
-              · {formatRelative(post.createdAt)}
+              {compact ? formatFull(post.createdAt) : `· ${formatRelative(post.createdAt)}`}
             </time>
           )}
           {expired && (

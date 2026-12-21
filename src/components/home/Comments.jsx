@@ -3,7 +3,7 @@
 //   CommentBox : 画面の下のコメント入力欄（ファンのみ・1日の回数はアーティストが決める。今日あと何回送れるかも表示）
 //                アーティストが受付を休止中（または 0回）なら、入力欄の代わりに案内を出す
 //                送る前に NGワード・URL・連投のチェックがある（引っかかるとエラーが出て、書いた文は残る）
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { COMMENT_MAX, DEFAULT_AVATAR } from '../../constants';
 import { formatRelative } from '../../utils/time';
 import Avatar from '../common/Avatar';
@@ -12,9 +12,28 @@ import './Comments.css';
 
 // アーティストは、コメントの「…」から 非表示（ミュート） と 運営への報告 ができる
 //   ファンのアイコンや名前を押すと、そのファンのプロフィールが開く（アーティストのみ）
-export function CommentList({ comments, avatars, isArtist, reportedCommentIds = [], onMute, onReport, onOpenProfile }) {
+export function CommentList({
+  comments,
+  focusCommentId = null,
+  avatars,
+  isArtist,
+  reportedCommentIds = [],
+  onMute,
+  onReport,
+  onOpenProfile,
+}) {
   // 操作メニューを開いているコメント
   const [menuId, setMenuId] = useState(null);
+
+  // お知らせから開いたコメント：画面の真ん中までスクロールして、しばらく光らせる（1回だけ）
+  const focusRef = useRef(null);
+  const focused = useRef(null);
+  const hasFocus = comments.some((c) => c.id === focusCommentId);
+  useEffect(() => {
+    if (!hasFocus || focused.current === focusCommentId || !focusRef.current) return;
+    focused.current = focusCommentId;
+    focusRef.current.scrollIntoView({ block: 'center' });
+  }, [hasFocus, focusCommentId]);
 
   const mute = (comment) => {
     setMenuId(null);
@@ -47,7 +66,11 @@ export function CommentList({ comments, avatars, isArtist, reportedCommentIds = 
       ) : (
         <ul className="comments__list">
           {comments.map((comment) => (
-            <li key={comment.id} className="comment">
+            <li
+              key={comment.id}
+              ref={comment.id === focusCommentId ? focusRef : null}
+              className={`comment ${comment.id === focusCommentId ? 'is-focused' : ''}`}
+            >
               {isArtist && onOpenProfile ? (
                 <button
                   type="button"

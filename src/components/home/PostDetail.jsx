@@ -16,6 +16,7 @@ export default function PostDetail({
   myUid,
   isArtist,
   comments,
+  focusCommentId,
   reportedCommentIds,
   commentStatus,
   onBack,
@@ -106,6 +107,7 @@ export default function PostDetail({
         {acceptsComments && (!commentsClosed || isArtist || comments.length > 0) && (
           <CommentList
             comments={comments}
+            focusCommentId={focusCommentId}
             avatars={avatars}
             isArtist={isArtist}
             reportedCommentIds={reportedCommentIds}

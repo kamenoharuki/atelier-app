@@ -20,6 +20,7 @@ export default function HomeScreen({
   reportedCommentIds,
   commentStatus,
   openPost,
+  focusCommentId,
   unavailablePost,
   artistUid,
   hasMorePosts,
@@ -57,6 +58,7 @@ export default function HomeScreen({
         myUid={myUid}
         isArtist={isArtist}
         comments={commentsByPost[openPost.id] ?? []}
+        focusCommentId={focusCommentId}
         reportedCommentIds={reportedCommentIds}
         commentStatus={commentStatus}
         onBack={onClosePost}

@@ -190,3 +190,17 @@
   font-size: 12px;
   color: var(--color-text-muted);
 }
+
+/* プロフィールの投稿一覧（名前などを省いて、日時と中身だけ） */
+.post.is-compact {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+.post.is-compact .post__meta {
+  margin-bottom: 2px;
+}
+
+.post.is-compact .post__time {
+  font-size: 12px;
+}

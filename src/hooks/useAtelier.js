@@ -88,6 +88,9 @@ export function useAtelier(atelierId, role, uid) {
       avatar: data.avatar ?? DEFAULT_AVATAR,
       handle: data.handle ?? null,
       giftCount: data.giftCount ?? 0,
+      // ランキングの回数（まだ数えていない以前からのメンバーは null）
+      reactionCount: data.reactionCount ?? null,
+      commentCount: data.commentCount ?? null,
     }),
   );
 

@@ -71,46 +71,65 @@ export default function ProfileScreen({
       </div>
 
       <div className="profile-screen__scroll">
-        <section className="profile-screen__head" aria-label={`${name}さんのプロフィール`}>
-          <Avatar avatar={avatar} size={88} />
-          <div className="profile-screen__names">
-            <p className="profile-screen__name">
-              {name}
-              {role === 'artist' && <span className="post__badge">アーティスト</span>}
+        {/* 上のカード：アイコン・名前・自己紹介と、数字（アーティスト：投稿・ファン / ファン：順位・リアクション・コメント） */}
+        <section className="profile-card" aria-label={`${name}さんのプロフィール`}>
+          <Avatar avatar={avatar} size={84} />
+          <p className="profile-card__name">
+            {name}
+            {role === 'artist' && <span className="post__badge">アーティスト</span>}
+          </p>
+          <p className="profile-card__handle">@{handle}</p>
+          {profileUid === myUid && <p className="profile-card__me">あなたのプロフィールです</p>}
+          {profile?.bio && <p className="profile-card__bio">{profile.bio}</p>}
+          {showFanDetails && mutedUids.includes(profileUid) && (
+            <p className="profile-card__muted">ミュート中（投稿の詳細のコメント一覧とお知らせには出ません）</p>
+          )}
+          {role === 'artist' && (
+            <dl className="profile-stats">
+              <div>
+                <dt>投稿</dt>
+                <dd>
+                  {theirPosts.length}
+                  {hasMorePosts ? '+' : ''}
+                </dd>
+              </div>
+              <div>
+                <dt>ファン</dt>
+                <dd>{ranking.length}</dd>
+              </div>
+            </dl>
+          )}
+          {showFanDetails && (
+            <dl className="profile-stats" aria-label="応援ランキング">
+              <div>
+                <dt>応援ランキング</dt>
+                <dd>{rankIndex >= 0 ? `${rankIndex + 1}位` : '圏外'}</dd>
+              </div>
+              <div>
+                <dt>リアクション</dt>
+                <dd>{rankIndex >= 0 ? ranking[rankIndex].reactions : '-'}</dd>
+              </div>
+              <div>
+                <dt>コメント</dt>
+                <dd>{rankIndex >= 0 ? ranking[rankIndex].comments : '-'}</dd>
+              </div>
+            </dl>
+          )}
+          {showFanDetails && (
+            <p className="profile-card__note">
+              {rankIndex >= 0
+                ? `${ranking.length}人中${rankIndex + 1}位（今までのリアクションとコメントの合計 ${ranking[rankIndex].count}回）`
+                : `ランキングに入っていません（ルームを抜けた、または上位${ranking.length}人の外）`}
             </p>
-            <p className="profile-screen__handle">@{handle}</p>
-            {profileUid === myUid && <p className="profile-screen__me">あなたのプロフィールです</p>}
-            {showFanDetails && mutedUids.includes(profileUid) && (
-              <p className="profile-screen__muted">ミュート中（投稿の詳細のコメント一覧とお知らせには出ません）</p>
-            )}
-          </div>
+          )}
         </section>
-        {profile?.bio && <p className="profile-screen__bio">{profile.bio}</p>}
 
         {showFanDetails && (
           <>
-            <section className="profile-screen__rank" aria-label="応援ランキング">
-              <span className="profile-screen__rank-label">応援ランキング</span>
-              {rankIndex >= 0 ? (
-                <p className="profile-screen__rank-value">
-                  <strong>{rankIndex + 1}位</strong>
-                  <span>
-                    {ranking.length}人中・ギフト{ranking[rankIndex].count}回
-                  </span>
-                </p>
-              ) : (
-                <p className="profile-screen__rank-value">
-                  <strong>圏外</strong>
-                  <span>ランキングに入っていません（ルームを抜けた、または上位{ranking.length}人の外）</span>
-                </p>
-              )}
-            </section>
-
             <section aria-label={`${name}さんのコメント`}>
               <h3 className="profile-screen__section">
                 コメント
-                <span className="profile-screen__count">{theirComments.length}件</span>
-                <span className="profile-screen__hint">（あなたにだけ見えています）</span>
+                <span className="profile-screen__count">{theirComments.length}件・あなたにだけ見えています</span>
               </h3>
               {theirComments.length === 0 ? (
                 <p className="profile-screen__empty">まだコメントはありません</p>
@@ -120,21 +139,21 @@ export default function ProfileScreen({
                     const postText = postTexts[comment.postId];
                     return (
                       <li key={comment.id} className="profile-comment">
-                        <p className="profile-comment__text">{comment.text}</p>
                         <div className="profile-comment__meta">
-                          <time dateTime={comment.createdAt.toISOString()}>{formatRelative(comment.createdAt)}</time>
                           {postText !== undefined ? (
                             <button
                               type="button"
                               className="profile-link profile-comment__post"
                               onClick={() => onOpenPost(comment.postId)}
                             >
-                              「{snippet(postText) || '画像・音楽の投稿'}」へのコメント
+                              「{snippet(postText) || '画像・音楽の投稿'}」へ
                             </button>
                           ) : (
-                            <span>削除された投稿、または古い投稿へのコメント</span>
+                            <span>削除された投稿、または古い投稿へ</span>
                           )}
+                          <time dateTime={comment.createdAt.toISOString()}>{formatRelative(comment.createdAt)}</time>
                         </div>
+                        <p className="profile-comment__text">{comment.text}</p>
                       </li>
                     );
                   })}
@@ -184,6 +203,7 @@ export default function ProfileScreen({
                       avatar={avatar}
                       handle={handle}
                       myUid={myUid}
+                      compact
                       concealed={!isArtist && isExpired(post)}
                       expired={isArtist && isExpired(post)}
                       commentCount={commentCounts[post.id] ?? 0}

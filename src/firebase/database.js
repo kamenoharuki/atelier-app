@@ -177,6 +177,8 @@ export async function joinAtelier(uid, user, key) {
     avatar: user.avatar,
     handle: user.handle ?? null,
     giftCount: 0,
+    reactionCount: 0,
+    commentCount: 0,
     joinedAt: serverTimestamp(),
   });
   batch.update(userRef(uid), { atelierId });
@@ -256,7 +258,8 @@ export async function createPost(atelierId, uid, user, text, options = {}) {
 //   送る前に NGワード・URL・連投を自動でチェックし、引っかかったら送らない（utils/moderation.js）
 //   previousTexts: 自分が今までに送ったコメントの本文（同じ内容の連投を止める）
 export async function addComment(atelierId, postId, uid, user, text, settings, previousTexts = []) {
-  const { commentsOpen, commentLimit } = settings;
+  // countComment: ランキング用のコメントの回数を +1 する（まだ今までの回数を数えていないときは数えない）
+  const { commentsOpen, commentLimit, countComment = false } = settings;
   if (!commentsOpen) throw new UserFacingError('この投稿はコメントを受け付けていません');
   if (commentLimit === 0) throw new UserFacingError('現在アーティストはコメント受付を休止中です');
   const quotaRef = doc(db, 'ateliers', atelierId, 'commentQuota', uid);
@@ -270,6 +273,7 @@ export async function addComment(atelierId, postId, uid, user, text, settings, p
     const problem = checkComment(text, { previousTexts, lastSentAt: quota?.lastAt?.toDate() ?? null });
     if (problem) throw new UserFacingError(problem);
     tx.set(quotaRef, { day, count, lastAt: serverTimestamp() });
+    if (countComment) tx.update(memberRef(atelierId, uid), { commentCount: increment(1) });
     tx.set(doc(db, 'ateliers', atelierId, 'comments', `${uid}_${day}_${count}`), {
       uid,
       name: user.name,
@@ -367,11 +371,48 @@ export function deletePost(atelierId, postId) {
 
 // 投稿へのリアクションを付ける / 外す（自分の分だけ書き換える）
 //   mine: いま自分が付けている絵文字の一覧
-export function toggleReaction(atelierId, postId, uid, emoji, mine) {
+// myCount: ファンのとき、自分のリアクションの回数（ランキング用。付けたら +1、外したら -1 する）
+//          null のときは数えない（アーティスト、またはまだ今までの回数を数えていないとき）
+export function toggleReaction(atelierId, postId, uid, emoji, mine, myCount = null) {
   // 以前の選択肢（🎨 💎 など）が残っているとルールで拒否されるので、いまの選択肢だけにしてから書き込む
   const current = mine.filter((e) => REACTIONS.includes(e));
-  const next = current.includes(emoji) ? current.filter((e) => e !== emoji) : [...current, emoji];
-  return updateDoc(doc(db, 'ateliers', atelierId, 'posts', postId), {
+  const adding = !current.includes(emoji);
+  const next = adding ? [...current, emoji] : current.filter((e) => e !== emoji);
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'ateliers', atelierId, 'posts', postId), {
     [`reactions.${uid}`]: next.length > 0 ? next : deleteField(),
   });
+  if (myCount !== null && (adding || myCount > 0)) {
+    batch.update(memberRef(atelierId, uid), { reactionCount: increment(adding ? 1 : -1) });
+  }
+  return batch.commit();
+}
+
+// ランキングの回数（リアクション・コメント）がまだ無いメンバーに、今までの実際の回数を入れる
+//   以前からのメンバーは回数を持っていないので、投稿のリアクションとコメントを数えて入れる（1回だけ）
+//   アーティスト: 全員分（コメントを全部読める） / ファン: 自分の分だけ（自分のコメントだけ読める）
+export async function fillActivityCounts(atelierId, uids, asArtist) {
+  if (uids.length === 0) return;
+  const posts = await getDocs(collection(db, 'ateliers', atelierId, 'posts'));
+  const comments = await getDocs(
+    asArtist
+      ? collection(db, 'ateliers', atelierId, 'comments')
+      : query(collection(db, 'ateliers', atelierId, 'comments'), where('uid', '==', uids[0])),
+  );
+  for (const uid of uids) {
+    const reactionCount = posts.docs.reduce(
+      (n, p) => n + (p.data().reactions?.[uid] ?? []).filter((e) => REACTIONS.includes(e)).length,
+      0,
+    );
+    const commentCount = comments.docs.filter((c) => c.data().uid === uid).length;
+    // 数えているあいだに、ほかの端末が先に入れていたら何もしない
+    await runTransaction(db, async (tx) => {
+      const member = await tx.get(memberRef(atelierId, uid));
+      if (!member.exists()) return;
+      const fill = {};
+      if (member.data().reactionCount === undefined) fill.reactionCount = reactionCount;
+      if (member.data().commentCount === undefined) fill.commentCount = commentCount;
+      if (Object.keys(fill).length > 0) tx.update(member.ref, fill);
+    });
+  }
 }

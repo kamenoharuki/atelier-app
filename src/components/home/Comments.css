@@ -195,3 +195,33 @@
     padding-right: 16px;
   }
 }
+
+/* お知らせから開いたコメント（しばらく光って、うっすら色が残る） */
+.comment.is-focused {
+  margin: 0 -12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  animation: comment-focus 1.6s ease-out;
+}
+
+.comment.is-focused:first-child {
+  padding-top: 12px;
+}
+
+@keyframes comment-focus {
+  0%,
+  30% {
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comment.is-focused {
+    animation: none;
+  }
+}
